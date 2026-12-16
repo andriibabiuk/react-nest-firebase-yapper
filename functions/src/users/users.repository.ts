@@ -7,6 +7,7 @@ import {
   GrpcStatus,
   type QueryDocumentSnapshot,
 } from 'firebase-admin/firestore'
+import { isValidDocumentId } from '../firebase/firestore-document-id.js'
 import { type NewUserProfile, type UserDocument, type UserProfile, type UserProfileChanges } from './user-profile.js'
 
 const USERS_COLLECTION = 'users'
@@ -44,6 +45,9 @@ export class UsersRepository {
   }
 
   async findById(uid: string): Promise<UserProfile | null> {
+    if (!isValidDocumentId(uid)) {
+      return null
+    }
     return toProfile(await this.doc(uid).get())
   }
 

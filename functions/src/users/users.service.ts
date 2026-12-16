@@ -1,5 +1,13 @@
 import { Injectable } from '@nestjs/common'
-import { NAME_MAX_LENGTH, type NewUserProfile, type UserProfile, type UserProfileChanges } from './user-profile.js'
+import {
+  NAME_MAX_LENGTH,
+  type NewUserProfile,
+  type PublicUserProfile,
+  type UserProfile,
+  type UserProfileChanges,
+} from './user-profile.js'
+import { toPublicUserProfile } from './user-profile.mapper.js'
+import { UserNotFoundException } from './user-not-found.exception.js'
 import { UsersRepository } from './users.repository.js'
 
 function limitName(name: string): string {
@@ -25,6 +33,14 @@ export class UsersService {
       return existing
     }
     return this.usersRepository.createIfAbsent(uid, namesFromDisplayName(displayName))
+  }
+
+  async getPublicProfile(uid: string): Promise<PublicUserProfile> {
+    const profile = await this.usersRepository.findById(uid)
+    if (!profile) {
+      throw new UserNotFoundException()
+    }
+    return toPublicUserProfile(profile)
   }
 
   async updateProfile(uid: string, displayName: string | null, changes: UserProfileChanges): Promise<UserProfile> {
