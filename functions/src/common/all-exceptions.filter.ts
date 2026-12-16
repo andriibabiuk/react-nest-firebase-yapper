@@ -17,6 +17,8 @@ const STATUS_CODES: Partial<Record<number, string>> = {
   [HttpStatus.SERVICE_UNAVAILABLE]: 'UNAVAILABLE',
 }
 
+const INTERNAL_MESSAGE = 'Internal server error'
+
 function codeForStatus(status: number): string {
   return STATUS_CODES[status] ?? (status >= 500 ? 'INTERNAL' : 'ERROR')
 }
@@ -63,10 +65,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (exception instanceof HttpException) {
       status = exception.getStatus()
-      error = fromHttpException(exception)
+      error = status >= 500 ? { code: codeForStatus(status), message: INTERNAL_MESSAGE } : fromHttpException(exception)
     } else {
       status = HttpStatus.INTERNAL_SERVER_ERROR
-      error = { code: 'INTERNAL', message: 'Internal server error' }
+      error = { code: 'INTERNAL', message: INTERNAL_MESSAGE }
     }
 
     if (status >= 500) {

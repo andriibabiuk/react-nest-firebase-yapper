@@ -26,6 +26,7 @@ export function configureApp(app: INestApplication): void {
 
 export async function createApp(): Promise<Express> {
   const expressApp = express()
+  expressApp.disable('x-powered-by')
   const app = await NestFactory.create(AppModule, new ExpressAdapter(expressApp))
   configureApp(app)
   await app.init()
