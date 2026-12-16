@@ -1,3 +1,4 @@
+import { FirebaseError } from 'firebase/app'
 import { auth } from '@/lib/firebase'
 
 const API_BASE = '/api'
@@ -44,10 +45,19 @@ function isErrorEnvelope(value: unknown): value is ErrorEnvelope {
   )
 }
 
+const NETWORK_ERROR_MESSAGE = 'Unable to reach the server. Check your connection and try again.'
+
 async function getIdToken(): Promise<string | null> {
-  await auth.authStateReady()
-  const user = auth.currentUser
-  return user ? user.getIdToken() : null
+  try {
+    await auth.authStateReady()
+    const user = auth.currentUser
+    return user ? await user.getIdToken() : null
+  } catch (error) {
+    if (error instanceof FirebaseError && error.code === 'auth/network-request-failed') {
+      throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE)
+    }
+    throw new ApiError(401, 'UNAUTHENTICATED', 'Your session could not be verified. Please sign in again.')
+  }
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -89,7 +99,7 @@ async function request<T>(method: HttpMethod, path: string, body?: unknown, opti
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error
     }
-    throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach the server. Check your connection and try again.')
+    throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE)
   }
 
   const payload = await readJson(response)
