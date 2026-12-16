@@ -1,14 +1,18 @@
 import { Injectable } from '@nestjs/common'
-import { type NewUserProfile, type UserProfile } from './user-profile.js'
+import { NAME_MAX_LENGTH, type NewUserProfile, type UserProfile, type UserProfileChanges } from './user-profile.js'
 import { UsersRepository } from './users.repository.js'
+
+function limitName(name: string): string {
+  return Array.from(name).slice(0, NAME_MAX_LENGTH).join('').trim()
+}
 
 function namesFromDisplayName(name: string | null): NewUserProfile {
   const trimmed = name?.trim() ?? ''
   const space = trimmed.indexOf(' ')
   if (space === -1) {
-    return { firstName: trimmed, lastName: '' }
+    return { firstName: limitName(trimmed), lastName: '' }
   }
-  return { firstName: trimmed.slice(0, space), lastName: trimmed.slice(space + 1).trim() }
+  return { firstName: limitName(trimmed.slice(0, space)), lastName: limitName(trimmed.slice(space + 1).trim()) }
 }
 
 @Injectable()
@@ -21,5 +25,10 @@ export class UsersService {
       return existing
     }
     return this.usersRepository.createIfAbsent(uid, namesFromDisplayName(displayName))
+  }
+
+  async updateProfile(uid: string, displayName: string | null, changes: UserProfileChanges): Promise<UserProfile> {
+    await this.getOrCreateProfile(uid, displayName)
+    return this.usersRepository.update(uid, changes)
   }
 }

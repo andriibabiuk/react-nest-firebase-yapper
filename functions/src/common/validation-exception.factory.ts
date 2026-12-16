@@ -1,7 +1,7 @@
 import { HttpStatus, type ValidationError } from '@nestjs/common'
 import { ApiException } from './api.exception.js'
 
-interface FieldError {
+export interface FieldError {
   field: string
   constraints: string[]
 }
@@ -14,6 +14,10 @@ function flatten(errors: ValidationError[], parent = ''): FieldError[] {
   })
 }
 
+export function validationFailed(details: FieldError[]): ApiException {
+  return new ApiException(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED', 'Request validation failed', details)
+}
+
 export function validationExceptionFactory(errors: ValidationError[]): ApiException {
-  return new ApiException(HttpStatus.BAD_REQUEST, 'VALIDATION_FAILED', 'Request validation failed', flatten(errors))
+  return validationFailed(flatten(errors))
 }

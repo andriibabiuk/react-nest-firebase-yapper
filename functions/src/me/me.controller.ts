@@ -1,10 +1,16 @@
-import { Controller, Get } from '@nestjs/common'
+import { Body, Controller, Get, Patch } from '@nestjs/common'
 import { type AuthUser } from '../auth/auth-user.js'
 import { CurrentUser } from '../auth/current-user.decorator.js'
+import { RequireAnyFieldPipe } from '../common/require-any-field.pipe.js'
 import { type UserProfile } from '../users/user-profile.js'
 import { UsersService } from '../users/users.service.js'
+import { UpdateMeDto } from './update-me.dto.js'
 
 type MeResponse = UserProfile & Pick<AuthUser, 'email' | 'emailVerified'>
+
+function toMeResponse(profile: UserProfile, user: AuthUser): MeResponse {
+  return { ...profile, email: user.email, emailVerified: user.emailVerified }
+}
 
 @Controller('me')
 export class MeController {
@@ -12,7 +18,15 @@ export class MeController {
 
   @Get()
   async getMe(@CurrentUser() user: AuthUser): Promise<MeResponse> {
-    const profile = await this.usersService.getOrCreateProfile(user.uid, user.name)
-    return { ...profile, email: user.email, emailVerified: user.emailVerified }
+    return toMeResponse(await this.usersService.getOrCreateProfile(user.uid, user.name), user)
+  }
+
+  @Patch()
+  async updateMe(
+    @CurrentUser() user: AuthUser,
+    @Body(new RequireAnyFieldPipe<UpdateMeDto>(['firstName', 'lastName'])) body: UpdateMeDto,
+  ): Promise<MeResponse> {
+    const changes = { firstName: body.firstName, lastName: body.lastName }
+    return toMeResponse(await this.usersService.updateProfile(user.uid, user.name, changes), user)
   }
 }

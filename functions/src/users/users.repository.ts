@@ -7,7 +7,7 @@ import {
   GrpcStatus,
   type QueryDocumentSnapshot,
 } from 'firebase-admin/firestore'
-import { type NewUserProfile, type UserDocument, type UserProfile } from './user-profile.js'
+import { type NewUserProfile, type UserDocument, type UserProfile, type UserProfileChanges } from './user-profile.js'
 
 const USERS_COLLECTION = 'users'
 
@@ -62,10 +62,26 @@ export class UsersRepository {
         throw error
       }
     }
-    const created = await this.findById(uid)
-    if (!created) {
-      throw new Error(`User profile ${uid} is missing after create`)
+    return this.getExisting(uid)
+  }
+
+  async update(uid: string, changes: UserProfileChanges): Promise<UserProfile> {
+    await this.firestore
+      .collection(USERS_COLLECTION)
+      .doc(uid)
+      .update({
+        ...(changes.firstName !== undefined && { firstName: changes.firstName }),
+        ...(changes.lastName !== undefined && { lastName: changes.lastName }),
+        updatedAt: FieldValue.serverTimestamp(),
+      })
+    return this.getExisting(uid)
+  }
+
+  private async getExisting(uid: string): Promise<UserProfile> {
+    const profile = await this.findById(uid)
+    if (!profile) {
+      throw new Error(`User profile ${uid} is missing`)
     }
-    return created
+    return profile
   }
 }

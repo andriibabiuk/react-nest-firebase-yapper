@@ -1,5 +1,7 @@
 import { type Timestamp } from 'firebase-admin/firestore'
 
+export const NAME_MAX_LENGTH = 50
+
 export interface UserDocument {
   firstName: string
   lastName: string
@@ -21,3 +23,5 @@ export interface NewUserProfile {
   firstName: string
   lastName: string
 }
+
+export type UserProfileChanges = Partial<NewUserProfile>
