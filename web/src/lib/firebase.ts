@@ -37,7 +37,11 @@ function readFirebaseConfig(): FirebaseOptions {
   }
 }
 
-export const useEmulators = env.VITE_USE_EMULATORS === 'true'
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+const isLocalHost = LOCAL_HOSTNAMES.has(window.location.hostname)
+
+export const useEmulators = env.VITE_USE_EMULATORS === 'true' && isLocalHost
 
 export const firebaseApp = initializeApp(readFirebaseConfig())
 export const auth = getAuth(firebaseApp)
