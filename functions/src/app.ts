@@ -1,3 +1,4 @@
+import 'reflect-metadata'
 import { ValidationPipe, type INestApplication } from '@nestjs/common'
 import { HttpAdapterHost, NestFactory } from '@nestjs/core'
 import { ExpressAdapter } from '@nestjs/platform-express'
