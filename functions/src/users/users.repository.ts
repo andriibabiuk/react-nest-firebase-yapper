@@ -1,0 +1,71 @@
+import { Injectable } from '@nestjs/common'
+import {
+  type DocumentSnapshot,
+  FieldValue,
+  Firestore,
+  type FirestoreDataConverter,
+  GrpcStatus,
+  type QueryDocumentSnapshot,
+} from 'firebase-admin/firestore'
+import { type NewUserProfile, type UserDocument, type UserProfile } from './user-profile.js'
+
+const USERS_COLLECTION = 'users'
+
+const userConverter: FirestoreDataConverter<UserDocument> = {
+  toFirestore: (user) => user,
+  fromFirestore: (snapshot: QueryDocumentSnapshot) => snapshot.data() as UserDocument,
+}
+
+function isAlreadyExists(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === GrpcStatus.ALREADY_EXISTS
+}
+
+function toProfile(snapshot: DocumentSnapshot<UserDocument>): UserProfile | null {
+  const data = snapshot.data()
+  if (!data) {
+    return null
+  }
+  return {
+    uid: snapshot.id,
+    firstName: data.firstName,
+    lastName: data.lastName,
+    photoPath: data.photoPath,
+    createdAt: data.createdAt.toDate().toISOString(),
+    updatedAt: data.updatedAt.toDate().toISOString(),
+  }
+}
+
+@Injectable()
+export class UsersRepository {
+  constructor(private readonly firestore: Firestore) {}
+
+  private doc(uid: string) {
+    return this.firestore.collection(USERS_COLLECTION).withConverter(userConverter).doc(uid)
+  }
+
+  async findById(uid: string): Promise<UserProfile | null> {
+    return toProfile(await this.doc(uid).get())
+  }
+
+  async createIfAbsent(uid: string, profile: NewUserProfile): Promise<UserProfile> {
+    const ref = this.firestore.collection(USERS_COLLECTION).doc(uid)
+    try {
+      await ref.create({
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        photoPath: null,
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      })
+    } catch (error) {
+      if (!isAlreadyExists(error)) {
+        throw error
+      }
+    }
+    const created = await this.findById(uid)
+    if (!created) {
+      throw new Error(`User profile ${uid} is missing after create`)
+    }
+    return created
+  }
+}

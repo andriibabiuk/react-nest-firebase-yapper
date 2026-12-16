@@ -4,6 +4,7 @@ export interface AuthUser {
   uid: string
   email: string | null
   emailVerified: boolean
+  name: string | null
 }
 
 export type AuthenticatedRequest = Request & { user?: AuthUser }

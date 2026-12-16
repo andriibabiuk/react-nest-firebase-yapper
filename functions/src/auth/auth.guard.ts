@@ -52,6 +52,7 @@ export class AuthGuard implements CanActivate {
         uid: decoded.uid,
         email: decoded.email ?? null,
         emailVerified: decoded.email_verified ?? false,
+        name: typeof decoded.name === 'string' ? decoded.name : null,
       }
       return true
     } catch (error) {
