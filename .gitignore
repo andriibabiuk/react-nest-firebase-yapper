@@ -1,8 +1,7 @@
 node_modules/
 functions/lib/
-functions/*.tsbuildinfo
-web/dist/*
-!web/dist/index.html
+web/dist/
+*.tsbuildinfo
 
 .emulator-data/
 .firebase/
