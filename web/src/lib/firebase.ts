@@ -8,46 +8,48 @@ const STORAGE_EMULATOR_PORT = 9199
 
 const env = import.meta.env
 
-const requiredEnv = {
-  VITE_FIREBASE_API_KEY: env.VITE_FIREBASE_API_KEY,
-  VITE_FIREBASE_AUTH_DOMAIN: env.VITE_FIREBASE_AUTH_DOMAIN,
-  VITE_FIREBASE_PROJECT_ID: env.VITE_FIREBASE_PROJECT_ID,
-  VITE_FIREBASE_STORAGE_BUCKET: env.VITE_FIREBASE_STORAGE_BUCKET,
-  VITE_FIREBASE_MESSAGING_SENDER_ID: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  VITE_FIREBASE_APP_ID: env.VITE_FIREBASE_APP_ID,
-}
+const configEnvKeys = {
+  apiKey: 'VITE_FIREBASE_API_KEY',
+  authDomain: 'VITE_FIREBASE_AUTH_DOMAIN',
+  projectId: 'VITE_FIREBASE_PROJECT_ID',
+  storageBucket: 'VITE_FIREBASE_STORAGE_BUCKET',
+  messagingSenderId: 'VITE_FIREBASE_MESSAGING_SENDER_ID',
+  appId: 'VITE_FIREBASE_APP_ID',
+} as const satisfies Partial<Record<keyof FirebaseOptions, keyof ImportMetaEnv>>
 
-type RequiredEnvKey = keyof typeof requiredEnv
+type ConfigKey = keyof typeof configEnvKeys
+type ConfigEnvKey = (typeof configEnvKeys)[ConfigKey]
 
 function readFirebaseConfig(): FirebaseOptions {
-  const missing = (Object.keys(requiredEnv) as RequiredEnvKey[]).filter((key) => !requiredEnv[key]?.trim())
+  const config = {} as Record<ConfigKey, string>
+  const missing: ConfigEnvKey[] = []
+  for (const [key, envKey] of Object.entries(configEnvKeys) as [ConfigKey, ConfigEnvKey][]) {
+    const value = env[envKey]?.trim()
+    if (value) {
+      config[key] = value
+    } else {
+      missing.push(envKey)
+    }
+  }
   if (missing.length > 0) {
     throw new Error(
       `Missing Firebase environment variables: ${missing.join(', ')}. Copy web/.env.example to web/.env.local and fill them in.`,
     )
   }
-  const value = (key: RequiredEnvKey): string => requiredEnv[key]?.trim() ?? ''
-  return {
-    apiKey: value('VITE_FIREBASE_API_KEY'),
-    authDomain: value('VITE_FIREBASE_AUTH_DOMAIN'),
-    projectId: value('VITE_FIREBASE_PROJECT_ID'),
-    storageBucket: value('VITE_FIREBASE_STORAGE_BUCKET'),
-    messagingSenderId: value('VITE_FIREBASE_MESSAGING_SENDER_ID'),
-    appId: value('VITE_FIREBASE_APP_ID'),
-  }
+  return config
 }
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 const isLocalHost = LOCAL_HOSTNAMES.has(window.location.hostname)
 
-export const useEmulators = env.VITE_USE_EMULATORS === 'true' && isLocalHost
+export const emulatorsEnabled = env.VITE_USE_EMULATORS === 'true' && isLocalHost
 
 export const firebaseApp = initializeApp(readFirebaseConfig())
 export const auth = getAuth(firebaseApp)
 export const storage = getStorage(firebaseApp)
 
-if (useEmulators) {
+if (emulatorsEnabled) {
   connectAuthEmulator(auth, `http://${EMULATOR_HOST}:${String(AUTH_EMULATOR_PORT)}`)
   connectStorageEmulator(storage, EMULATOR_HOST, STORAGE_EMULATOR_PORT)
 }

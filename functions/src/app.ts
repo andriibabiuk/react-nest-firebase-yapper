@@ -8,7 +8,7 @@ import { AllExceptionsFilter } from './common/all-exceptions.filter.js'
 import { ResponseEnvelopeInterceptor } from './common/response-envelope.interceptor.js'
 import { validationExceptionFactory } from './common/validation-exception.factory.js'
 
-export const API_PREFIX = 'api'
+const API_PREFIX = 'api'
 
 export function configureApp(app: INestApplication): void {
   app.setGlobalPrefix(API_PREFIX)

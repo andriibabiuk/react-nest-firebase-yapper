@@ -3,9 +3,7 @@ import { logger, setGlobalOptions } from 'firebase-functions'
 import { onRequest } from 'firebase-functions/https'
 import { type ApiError } from './common/api-response.js'
 
-const REGION = 'europe-west1'
-
-setGlobalOptions({ region: REGION, maxInstances: 10 })
+setGlobalOptions({ region: 'europe-west1', maxInstances: 10 })
 
 const UNAVAILABLE: ApiError = { error: { code: 'UNAVAILABLE', message: 'Service temporarily unavailable' } }
 
@@ -24,7 +22,7 @@ function getServer(): Promise<Express> {
   return server
 }
 
-export const api = onRequest({ region: REGION, invoker: 'public' }, async (req, res) => {
+export const api = onRequest({ invoker: 'public' }, async (req, res) => {
   res.removeHeader('X-Powered-By')
   let app: Express
   try {
