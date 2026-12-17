@@ -3,8 +3,6 @@ import { EmailAuthProvider, reload, sendEmailVerification, type User } from 'fir
 import { meQueryKey } from '@/features/me/me-query'
 import { paths } from '@/lib/paths'
 
-export const RESEND_COOLDOWN_MS = 60_000
-
 function sentAtKey(uid: string): string {
   return `yapper:verification-email-sent-at:${uid}`
 }

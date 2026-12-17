@@ -9,8 +9,8 @@ import {
   readVerificationEmailSentAt,
   recordVerificationEmailSentAt,
   refreshEmailVerification,
-  RESEND_COOLDOWN_MS,
 } from '../email-verification'
+import { useCooldown } from '../use-cooldown'
 import { useRefreshEmailVerification, useResendVerificationEmail } from '../use-email-verification-mutations'
 
 type Notice = {
@@ -22,44 +22,28 @@ function VerificationBanner({ user }: { user: User }) {
   const queryClient = useQueryClient()
   const resend = useResendVerificationEmail()
   const refresh = useRefreshEmailVerification()
-  const [sentAt, setSentAt] = useState(() => readVerificationEmailSentAt(user.uid))
-  const [now, setNow] = useState(() => Date.now())
+  const cooldown = useCooldown(() => readVerificationEmailSentAt(user.uid))
   const [notice, setNotice] = useState<Notice | null>(null)
 
   const pending = resend.isPending || refresh.isPending
-  const cooldownSeconds = sentAt === null ? 0 : Math.max(0, Math.ceil((sentAt + RESEND_COOLDOWN_MS - now) / 1000))
-
-  useEffect(() => {
-    if (cooldownSeconds === 0) return
-    const id = window.setInterval(() => {
-      setNow(Date.now())
-    }, 1000)
-    return () => {
-      window.clearInterval(id)
-    }
-  }, [cooldownSeconds])
+  const cooldownSeconds = cooldown.secondsLeft
 
   useEffect(() => {
     refreshEmailVerification(user, queryClient, { onlyIfVerified: true }).catch(() => undefined)
   }, [user, queryClient])
 
-  const startCooldown = (at: number) => {
-    setSentAt(at)
-    setNow(at)
-  }
-
   const handleResend = () => {
     setNotice(null)
     resend.mutate(user, {
       onSuccess: (at) => {
-        startCooldown(at)
+        cooldown.start(at)
         setNotice({ tone: 'info', text: `Verification email sent to ${user.email ?? 'your address'}.` })
       },
       onError: (error) => {
         if (isTooManyRequestsError(error)) {
           const at = Date.now()
           recordVerificationEmailSentAt(user.uid, at)
-          startCooldown(at)
+          cooldown.start(at)
         }
         setNotice({ tone: 'error', text: verificationEmailErrorMessage(error) })
       },

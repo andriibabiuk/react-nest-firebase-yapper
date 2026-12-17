@@ -26,6 +26,12 @@ export const router = createBrowserRouter([
                   Component: async () => (await import('@/pages/sign-in-page')).SignInPage,
                 },
               },
+              {
+                path: paths.forgotPassword,
+                lazy: {
+                  Component: async () => (await import('@/pages/forgot-password-page')).ForgotPasswordPage,
+                },
+              },
             ],
           },
           {

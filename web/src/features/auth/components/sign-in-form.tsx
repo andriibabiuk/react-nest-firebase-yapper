@@ -1,13 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { signInWithEmailAndPassword } from 'firebase/auth'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import * as z from 'zod'
 import { FormTextField } from '@/components/form/form-text-field'
 import { Button } from '@/components/ui/button'
 import { FieldError, FieldGroup } from '@/components/ui/field'
 import { auth } from '@/lib/firebase'
+import { paths } from '@/lib/paths'
 import { signInErrorMessage } from '../auth-errors'
 import { emailSchema } from '../auth-schemas'
+import { emailFromState } from '../password-reset'
+import { REDIRECT_PARAM, withRedirect } from '../redirect'
 import { useGoogleSignIn } from '../use-google-sign-in'
 import { GoogleSignIn } from './google-sign-in'
 
@@ -19,11 +23,14 @@ const signInSchema = z.object({
 type SignInValues = z.infer<typeof signInSchema>
 
 export function SignInForm() {
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
   const form = useForm<SignInValues>({
     resolver: zodResolver(signInSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: emailFromState(location.state), password: '' },
   })
   const { isSubmitting, errors } = form.formState
+  const email = useWatch({ control: form.control, name: 'email' })
   const google = useGoogleSignIn()
 
   const handleSignIn = async (values: SignInValues) => {
@@ -53,6 +60,15 @@ export function SignInForm() {
               name="password"
               id="sign-in-password"
               label="Password"
+              labelAction={
+                <Link
+                  to={withRedirect(paths.forgotPassword, searchParams.get(REDIRECT_PARAM))}
+                  state={{ email: email.trim() }}
+                  className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              }
               type="password"
               autoComplete="current-password"
             />

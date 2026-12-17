@@ -23,6 +23,10 @@ export function isNetworkError(error: unknown): boolean {
   )
 }
 
+export function isAccountNotFoundError(error: unknown): boolean {
+  return firebaseErrorCode(error) === AuthErrorCodes.USER_DELETED
+}
+
 export function isTooManyRequestsError(error: unknown): boolean {
   return firebaseErrorCode(error) === AuthErrorCodes.TOO_MANY_ATTEMPTS_TRY_LATER
 }
@@ -93,6 +97,16 @@ export function verificationEmailErrorMessage(error: unknown): string {
     VERIFICATION_EMAIL_MESSAGES,
     'The verification email could not be sent. Please try again.',
   )
+}
+
+const PASSWORD_RESET_MESSAGES: ErrorMessages = {
+  [AuthErrorCodes.INVALID_EMAIL]: INVALID_EMAIL_MESSAGE,
+  [AuthErrorCodes.TOO_MANY_ATTEMPTS_TRY_LATER]:
+    'Too many reset emails were requested. Wait a few minutes before trying again.',
+}
+
+export function passwordResetErrorMessage(error: unknown): string {
+  return authErrorMessage(error, PASSWORD_RESET_MESSAGES, 'The reset email could not be sent. Please try again.')
 }
 
 export function verificationCheckErrorMessage(error: unknown): string {

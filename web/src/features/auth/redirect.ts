@@ -3,7 +3,7 @@ import { paths } from '@/lib/paths'
 
 export const REDIRECT_PARAM = 'redirect'
 
-const GUEST_ONLY_PATHS = new Set<string>([paths.signIn, paths.signUp])
+const GUEST_ONLY_PATHS = new Set<string>([paths.signIn, paths.signUp, paths.forgotPassword])
 
 export function safeRedirectPath(value: string | null): string {
   if (!value?.startsWith('/')) return paths.home
