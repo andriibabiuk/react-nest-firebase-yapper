@@ -1,19 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { signInWithEmailAndPassword } from 'firebase/auth'
-import { Controller, useForm } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import * as z from 'zod'
+import { FormTextField } from '@/components/form/form-text-field'
 import { Button } from '@/components/ui/button'
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
+import { FieldError, FieldGroup } from '@/components/ui/field'
 import { auth } from '@/lib/firebase'
-import { signInErrorMessage } from './sign-in-error'
+import { signInErrorMessage } from './auth-errors'
+import { emailSchema } from './auth-schemas'
 
 const signInSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .min(1, { error: 'Enter your email address.' })
-    .pipe(z.email({ error: 'Enter a valid email address.' })),
+  email: emailSchema,
   password: z.string().min(1, { error: 'Enter your password.' }),
 })
 
@@ -37,39 +34,21 @@ export function SignInForm() {
   return (
     <form noValidate onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
       <FieldGroup>
-        <Controller
+        <FormTextField
+          control={form.control}
           name="email"
-          control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="sign-in-email">Email</FieldLabel>
-              <Input
-                {...field}
-                id="sign-in-email"
-                type="email"
-                autoComplete="email"
-                aria-invalid={fieldState.invalid}
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
+          id="sign-in-email"
+          label="Email"
+          type="email"
+          autoComplete="email"
         />
-        <Controller
-          name="password"
+        <FormTextField
           control={form.control}
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="sign-in-password">Password</FieldLabel>
-              <Input
-                {...field}
-                id="sign-in-password"
-                type="password"
-                autoComplete="current-password"
-                aria-invalid={fieldState.invalid}
-              />
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-            </Field>
-          )}
+          name="password"
+          id="sign-in-password"
+          label="Password"
+          type="password"
+          autoComplete="current-password"
         />
         {errors.root?.message && <FieldError>{errors.root.message}</FieldError>}
         <Button type="submit" disabled={isSubmitting}>

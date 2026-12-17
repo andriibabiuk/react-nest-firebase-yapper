@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { AppLayout, AppLayoutFallback } from '@/components/layout/app-layout'
+import { ProtectedLayout } from '@/components/layout/protected-layout'
 import { GuestOnly, RequireAuth } from '@/features/auth/route-guards'
 import { paths } from '@/lib/paths'
 import { HomePage } from '@/pages/home-page'
@@ -28,10 +29,21 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            path: paths.signUp,
+            lazy: {
+              Component: async () => (await import('@/pages/sign-up-page')).SignUpPage,
+            },
+          },
+          {
             Component: RequireAuth,
             children: [
-              { index: true, Component: HomePage },
-              { path: '*', Component: NotFoundPage },
+              {
+                Component: ProtectedLayout,
+                children: [
+                  { index: true, Component: HomePage },
+                  { path: '*', Component: NotFoundPage },
+                ],
+              },
             ],
           },
         ],

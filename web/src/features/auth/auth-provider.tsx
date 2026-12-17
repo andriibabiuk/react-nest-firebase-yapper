@@ -1,23 +1,23 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { onAuthStateChanged } from 'firebase/auth'
+import { onIdTokenChanged } from 'firebase/auth'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { auth } from '@/lib/firebase'
 import { AuthContext, type AuthState } from './auth-context'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
-  const [state, setState] = useState<AuthState>({ user: null, loading: true })
+  const [state, setState] = useState<AuthState>({ user: null, emailVerified: false, loading: true })
   const lastUid = useRef<string | null | undefined>(undefined)
 
   useEffect(
     () =>
-      onAuthStateChanged(auth, (user) => {
+      onIdTokenChanged(auth, (user) => {
         const uid = user?.uid ?? null
         if (lastUid.current !== undefined && lastUid.current !== uid) {
           queryClient.clear()
         }
         lastUid.current = uid
-        setState({ user, loading: false })
+        setState({ user, emailVerified: user?.emailVerified ?? false, loading: false })
       }),
     [queryClient],
   )

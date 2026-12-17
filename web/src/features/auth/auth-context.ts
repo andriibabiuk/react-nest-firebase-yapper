@@ -3,6 +3,7 @@ import { createContext, use } from 'react'
 
 export interface AuthState {
   user: User | null
+  emailVerified: boolean
   loading: boolean
 }
 
