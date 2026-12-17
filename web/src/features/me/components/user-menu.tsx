@@ -1,5 +1,5 @@
 import { signOut, type User } from 'firebase/auth'
-import { ChevronDownIcon, LogOutIcon, SettingsIcon } from 'lucide-react'
+import { ChevronDownIcon, LogOutIcon, SettingsIcon, UserIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import {
@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { UserAvatar } from '@/features/avatars/components/user-avatar'
 import { auth } from '@/lib/firebase'
-import { paths } from '@/lib/paths'
+import { paths, userPath } from '@/lib/paths'
 import { type Me, useMe } from '../me-query'
 
 function displayName(user: User, me: Me | undefined): string {
@@ -60,6 +60,10 @@ export function UserMenu({ user }: UserMenuProps) {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
+          <DropdownMenuLinkItem closeOnClick render={<Link to={userPath(user.uid)} />}>
+            <UserIcon aria-hidden />
+            Your profile
+          </DropdownMenuLinkItem>
           <DropdownMenuLinkItem closeOnClick render={<Link to={paths.settings} />}>
             <SettingsIcon aria-hidden />
             Settings

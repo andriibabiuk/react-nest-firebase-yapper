@@ -1,5 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/auth-context'
+import { setUserQueryData } from '@/features/users/user-query'
 import { api } from '@/lib/api'
 
 export type Me = {
@@ -27,6 +28,8 @@ export async function setMeQueryData(queryClient: QueryClient, me: Me): Promise<
   const queryKey = meQueryKey(me.uid)
   await queryClient.cancelQueries({ queryKey })
   queryClient.setQueryData(queryKey, me)
+  const { uid, firstName, lastName, photoPath, createdAt } = me
+  await setUserQueryData(queryClient, { uid, firstName, lastName, photoPath, createdAt })
 }
 
 export function useMe() {
