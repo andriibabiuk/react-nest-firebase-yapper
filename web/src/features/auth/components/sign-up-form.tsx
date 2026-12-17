@@ -5,8 +5,8 @@ import { FormTextField } from '@/components/form/form-text-field'
 import { Button } from '@/components/ui/button'
 import { FieldError, FieldGroup } from '@/components/ui/field'
 import { firstNameSchema, lastNameSchema } from '@/features/me/name-schema'
-import { emailSchema, newPasswordSchema } from './auth-schemas'
-import { type SignUpCredentials } from './use-sign-up'
+import { emailSchema, newPasswordSchema } from '../auth-schemas'
+import type { SignUpCredentials } from '../use-sign-up'
 
 const signUpFieldsSchema = z.object({
   firstName: firstNameSchema,
@@ -26,7 +26,7 @@ const signUpSchema = signUpFieldsSchema.refine((values) => values.password === v
 type SignUpInput = z.input<typeof signUpSchema>
 type SignUpValues = z.output<typeof signUpSchema>
 
-interface SignUpFormProps {
+type SignUpFormProps = {
   onSignUp: (credentials: SignUpCredentials) => Promise<string | null>
 }
 
@@ -37,7 +37,7 @@ export function SignUpForm({ onSignUp }: SignUpFormProps) {
   })
   const { isSubmitting, errors } = form.formState
 
-  async function onSubmit({ firstName, lastName, email, password }: SignUpValues) {
+  const handleSignUp = async ({ firstName, lastName, email, password }: SignUpValues) => {
     const error = await onSignUp({ firstName, lastName, email, password })
     if (error) {
       form.setError('root', { message: error })
@@ -45,7 +45,7 @@ export function SignUpForm({ onSignUp }: SignUpFormProps) {
   }
 
   return (
-    <form noValidate onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
+    <form noValidate onSubmit={(event) => void form.handleSubmit(handleSignUp)(event)}>
       <FieldGroup>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormTextField
@@ -89,7 +89,7 @@ export function SignUpForm({ onSignUp }: SignUpFormProps) {
         />
         {errors.root?.message && <FieldError>{errors.root.message}</FieldError>}
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Creating account…' : 'Create account'}
+          {isSubmitting ? 'Creating account...' : 'Create account'}
         </Button>
       </FieldGroup>
     </form>

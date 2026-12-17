@@ -15,7 +15,7 @@ function UserMenu({ user }: { user: User }) {
   const { data: me } = useMe()
   const navigate = useNavigate()
 
-  async function handleSignOut() {
+  const handleSignOut = async () => {
     await signOut(auth)
     await navigate(paths.signIn, { replace: true })
   }

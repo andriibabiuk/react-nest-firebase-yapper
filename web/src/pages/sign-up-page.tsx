@@ -1,8 +1,8 @@
-import { AuthCard } from '@/features/auth/auth-card'
-import { AuthSwitchLink } from '@/features/auth/auth-switch-link'
+import { AuthCard } from '@/features/auth/components/auth-card'
+import { AuthSwitchLink } from '@/features/auth/components/auth-switch-link'
 import { GuestOnly } from '@/features/auth/route-guards'
-import { SignUpForm } from '@/features/auth/sign-up-form'
-import { SignUpIncomplete } from '@/features/auth/sign-up-incomplete'
+import { SignUpForm } from '@/features/auth/components/sign-up-form'
+import { SignUpIncomplete } from '@/features/auth/components/sign-up-incomplete'
 import { useSignUp } from '@/features/auth/use-sign-up'
 import { paths } from '@/lib/paths'
 
@@ -16,7 +16,7 @@ export function SignUpPage() {
           <SignUpIncomplete
             failures={signUp.failures}
             retrying={signUp.retrying}
-            onRetry={() => void signUp.retry()}
+            onRetry={signUp.retry}
             onContinue={signUp.skip}
           />
         </AuthCard>

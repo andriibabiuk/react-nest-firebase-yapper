@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
 
-export interface Me {
+export type Me = {
   uid: string
   firstName: string
   lastName: string

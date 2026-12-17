@@ -1,17 +1,17 @@
-import { type QueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import { updateProfile, type User } from 'firebase/auth'
 import { meQueryKey, updateMe } from '@/features/me/me-query'
 import { isNetworkError, isTooManyRequestsError } from './auth-errors'
 import { sendVerificationEmail } from './email-verification'
 
-export interface SignUpNames {
+export type SignUpNames = {
   firstName: string
   lastName: string
 }
 
 export type SetupStep = 'displayName' | 'profile' | 'verificationEmail'
 
-export interface SetupFailure {
+export type SetupFailure = {
   step: SetupStep
   message: string
 }
@@ -26,12 +26,8 @@ const STEP_FAILURE_MESSAGES: Record<SetupStep, string> = {
 
 function setupFailureMessage(step: SetupStep, error: unknown): string {
   const base = STEP_FAILURE_MESSAGES[step]
-  if (isNetworkError(error)) {
-    return `${base} Check your connection and try again.`
-  }
-  if (isTooManyRequestsError(error)) {
-    return `${base} Too many requests were made. Wait a few minutes and try again.`
-  }
+  if (isNetworkError(error)) return `${base} Check your connection and try again.`
+  if (isTooManyRequestsError(error)) return `${base} Too many requests were made. Wait a few minutes and try again.`
   return `${base} Please try again.`
 }
 

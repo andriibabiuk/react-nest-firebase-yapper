@@ -1,6 +1,6 @@
-import { AuthCard } from '@/features/auth/auth-card'
-import { AuthSwitchLink } from '@/features/auth/auth-switch-link'
-import { SignInForm } from '@/features/auth/sign-in-form'
+import { AuthCard } from '@/features/auth/components/auth-card'
+import { AuthSwitchLink } from '@/features/auth/components/auth-switch-link'
+import { SignInForm } from '@/features/auth/components/sign-in-form'
 import { paths } from '@/lib/paths'
 
 export function SignInPage() {

@@ -4,12 +4,8 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { paths } from '@/lib/paths'
 
 function describeError(error: unknown): string {
-  if (isRouteErrorResponse(error)) {
-    return `${String(error.status)} ${error.statusText}`
-  }
-  if (error instanceof Error) {
-    return error.message
-  }
+  if (isRouteErrorResponse(error)) return `${String(error.status)} ${error.statusText}`
+  if (error instanceof Error) return error.message
   return String(error)
 }
 

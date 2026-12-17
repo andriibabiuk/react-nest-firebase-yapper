@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
-import { type SetupFailure } from './sign-up'
+import type { SetupFailure } from '../sign-up'
 
-interface SignUpIncompleteProps {
+type SignUpIncompleteProps = {
   failures: SetupFailure[]
   retrying: boolean
   onRetry: () => void
@@ -25,7 +25,7 @@ export function SignUpIncomplete({ failures, retrying, onRetry, onContinue }: Si
       </div>
       <div className="flex flex-col gap-2">
         <Button onClick={onRetry} disabled={retrying}>
-          {retrying ? 'Trying again…' : 'Try again'}
+          {retrying ? 'Trying again...' : 'Try again'}
         </Button>
         <Button variant="outline" onClick={onContinue} disabled={retrying}>
           Continue to Yapper

@@ -6,8 +6,8 @@ import { FormTextField } from '@/components/form/form-text-field'
 import { Button } from '@/components/ui/button'
 import { FieldError, FieldGroup } from '@/components/ui/field'
 import { auth } from '@/lib/firebase'
-import { signInErrorMessage } from './auth-errors'
-import { emailSchema } from './auth-schemas'
+import { signInErrorMessage } from '../auth-errors'
+import { emailSchema } from '../auth-schemas'
 
 const signInSchema = z.object({
   email: emailSchema,
@@ -23,7 +23,7 @@ export function SignInForm() {
   })
   const { isSubmitting, errors } = form.formState
 
-  async function onSubmit(values: SignInValues) {
+  const handleSignIn = async (values: SignInValues) => {
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password)
     } catch (error) {
@@ -32,7 +32,7 @@ export function SignInForm() {
   }
 
   return (
-    <form noValidate onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
+    <form noValidate onSubmit={(event) => void form.handleSubmit(handleSignIn)(event)}>
       <FieldGroup>
         <FormTextField
           control={form.control}
@@ -52,7 +52,7 @@ export function SignInForm() {
         />
         {errors.root?.message && <FieldError>{errors.root.message}</FieldError>}
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in…' : 'Sign in'}
+          {isSubmitting ? 'Signing in...' : 'Sign in'}
         </Button>
       </FieldGroup>
     </form>

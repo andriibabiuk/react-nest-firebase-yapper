@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Outlet } from 'react-router'
 import { AppHeader } from './app-header'
 import { PageLoader } from './page-loader'

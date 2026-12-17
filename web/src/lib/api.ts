@@ -23,12 +23,12 @@ export class ApiError extends Error {
 
 type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
-export interface RequestOptions {
+export type RequestOptions = {
   signal?: AbortSignal
   headers?: HeadersInit
 }
 
-interface ErrorEnvelope {
+type ErrorEnvelope = {
   error: { code: string; message: string; details?: unknown }
 }
 
@@ -62,9 +62,7 @@ async function getIdToken(): Promise<string | null> {
 
 async function readJson(response: Response): Promise<unknown> {
   const text = await response.text()
-  if (!text) {
-    return undefined
-  }
+  if (!text) return undefined
   try {
     return JSON.parse(text) as unknown
   } catch {
@@ -96,9 +94,7 @@ async function request<T>(method: HttpMethod, path: string, body?: unknown, opti
       signal: options.signal,
     })
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      throw error
-    }
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
     throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE)
   }
 
@@ -112,9 +108,7 @@ async function request<T>(method: HttpMethod, path: string, body?: unknown, opti
     throw new ApiError(response.status, 'HTTP_ERROR', `Request failed with HTTP ${String(response.status)}`)
   }
 
-  if (response.status === 204 || payload === undefined) {
-    return undefined as T
-  }
+  if (response.status === 204 || payload === undefined) return undefined as T
   if (!isRecord(payload) || !('data' in payload)) {
     throw new ApiError(response.status, 'INVALID_RESPONSE', 'Response is missing the data envelope')
   }

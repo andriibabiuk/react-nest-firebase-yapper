@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 
-export interface HealthStatus {
+export type HealthStatus = {
   status: 'ok'
 }
 

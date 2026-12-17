@@ -1,4 +1,4 @@
-import { ApiStatus } from '@/features/health/api-status'
+import { ApiStatus } from '@/features/health/components/api-status'
 
 export function HomePage() {
   return (

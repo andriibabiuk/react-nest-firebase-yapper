@@ -1,4 +1,4 @@
-import { type QueryClient } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import { EmailAuthProvider, reload, sendEmailVerification, type User } from 'firebase/auth'
 import { meQueryKey } from '@/features/me/me-query'
 import { paths } from '@/lib/paths'
@@ -47,9 +47,7 @@ export async function refreshEmailVerification(
   { onlyIfVerified = false }: { onlyIfVerified?: boolean } = {},
 ): Promise<boolean> {
   await reload(user)
-  if (onlyIfVerified && !user.emailVerified) {
-    return false
-  }
+  if (onlyIfVerified && !user.emailVerified) return false
   await user.getIdToken(true)
   await queryClient.invalidateQueries({ queryKey: meQueryKey(user.uid) })
   return user.emailVerified

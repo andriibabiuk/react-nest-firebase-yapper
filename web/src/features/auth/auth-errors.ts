@@ -28,13 +28,9 @@ export function isTooManyRequestsError(error: unknown): boolean {
 }
 
 function authErrorMessage(error: unknown, messages: ErrorMessages, fallback: string): string {
-  if (isNetworkError(error)) {
-    return NETWORK_ERROR_MESSAGE
-  }
+  if (isNetworkError(error)) return NETWORK_ERROR_MESSAGE
   const code = firebaseErrorCode(error)
-  if (code === undefined) {
-    return fallback
-  }
+  if (code === undefined) return fallback
   return messages[code] ?? COMMON_MESSAGES[code] ?? fallback
 }
 

@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
-import { REDIRECT_PARAM, withRedirect } from './redirect'
+import { REDIRECT_PARAM, withRedirect } from '../redirect'
 
-interface AuthSwitchLinkProps {
+type AuthSwitchLinkProps = {
   prompt: string
   label: string
   to: string
