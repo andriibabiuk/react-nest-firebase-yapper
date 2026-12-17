@@ -3,4 +3,5 @@ export const paths = {
   signIn: '/sign-in',
   signUp: '/sign-up',
   forgotPassword: '/forgot-password',
+  settings: '/settings',
 } as const

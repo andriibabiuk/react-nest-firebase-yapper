@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/auth-context'
 import { api } from '@/lib/api'
 
@@ -23,11 +23,25 @@ export function updateMe(changes: MeChanges): Promise<Me> {
   return api.patch<Me>('/me', changes)
 }
 
+export async function setMeQueryData(queryClient: QueryClient, me: Me): Promise<void> {
+  const queryKey = meQueryKey(me.uid)
+  await queryClient.cancelQueries({ queryKey })
+  queryClient.setQueryData(queryKey, me)
+}
+
 export function useMe() {
   const { user } = useAuth()
   return useQuery({
     queryKey: meQueryKey(user?.uid ?? null),
     queryFn: ({ signal }) => api.get<Me>('/me', { signal }),
     enabled: user !== null,
+  })
+}
+
+export function useUpdateMe() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: updateMe,
+    onSuccess: (me) => setMeQueryData(queryClient, me),
   })
 }

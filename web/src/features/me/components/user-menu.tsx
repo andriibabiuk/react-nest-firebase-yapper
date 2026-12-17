@@ -1,0 +1,68 @@
+import { signOut, type User } from 'firebase/auth'
+import { ChevronDownIcon, LogOutIcon, SettingsIcon } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuLinkItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { auth } from '@/lib/firebase'
+import { paths } from '@/lib/paths'
+import { type Me, useMe } from '../me-query'
+
+function displayName(user: User, me: Me | undefined): string {
+  const fullName = me ? `${me.firstName} ${me.lastName}`.trim() : ''
+  return fullName || me?.email || user.email || 'Account'
+}
+
+type UserMenuProps = {
+  user: User
+}
+
+export function UserMenu({ user }: UserMenuProps) {
+  const { data: me } = useMe()
+  const navigate = useNavigate()
+  const name = displayName(user, me)
+  const email = me?.email ?? user.email
+
+  const handleSignOut = async () => {
+    await signOut(auth)
+    await navigate(paths.signIn, { replace: true })
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="max-w-56 min-w-0" />}>
+        <span className="truncate" data-testid="current-user">
+          {name}
+        </span>
+        <ChevronDownIcon aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex flex-col gap-0.5">
+            <span className="truncate text-sm text-foreground">{name}</span>
+            {email && email !== name && <span className="truncate font-normal">{email}</span>}
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLinkItem closeOnClick render={<Link to={paths.settings} />}>
+            <SettingsIcon aria-hidden />
+            Settings
+          </DropdownMenuLinkItem>
+          <DropdownMenuItem onClick={() => void handleSignOut()}>
+            <LogOutIcon aria-hidden />
+            Sign out
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { updateProfile, type User } from 'firebase/auth'
-import { meQueryKey, updateMe } from '@/features/me/me-query'
+import { setMeQueryData, updateMe } from '@/features/me/me-query'
 import { isNetworkError, isTooManyRequestsError } from './auth-errors'
 import { sendVerificationEmail } from './email-verification'
 
@@ -36,13 +36,9 @@ async function runSetupStep(step: SetupStep, user: User, names: SignUpNames, que
     case 'displayName':
       await updateProfile(user, { displayName: `${names.firstName} ${names.lastName}` })
       return
-    case 'profile': {
-      const me = await updateMe(names)
-      const queryKey = meQueryKey(user.uid)
-      await queryClient.cancelQueries({ queryKey })
-      queryClient.setQueryData(queryKey, me)
+    case 'profile':
+      await setMeQueryData(queryClient, await updateMe(names))
       return
-    }
     case 'verificationEmail':
       await sendVerificationEmail(user)
       return

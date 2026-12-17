@@ -47,6 +47,12 @@ export const router = createBrowserRouter([
                 Component: ProtectedLayout,
                 children: [
                   { index: true, Component: HomePage },
+                  {
+                    path: paths.settings,
+                    lazy: {
+                      Component: async () => (await import('@/pages/settings-page')).SettingsPage,
+                    },
+                  },
                   { path: '*', Component: NotFoundPage },
                 ],
               },

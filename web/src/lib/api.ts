@@ -115,6 +115,19 @@ async function request<T>(method: HttpMethod, path: string, body?: unknown, opti
   return payload.data as T
 }
 
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiError && error.code === 'NETWORK_ERROR' ? NETWORK_ERROR_MESSAGE : fallback
+}
+
+export function apiValidationFields(error: unknown): string[] {
+  if (!(error instanceof ApiError) || error.code !== 'VALIDATION_FAILED') return []
+  const details: unknown = error.details
+  if (!Array.isArray(details)) return []
+  return details.flatMap((detail: unknown) =>
+    isRecord(detail) && typeof detail.field === 'string' ? [detail.field] : [],
+  )
+}
+
 export const api = {
   get: <T>(path: string, options?: RequestOptions) => request<T>('GET', path, undefined, options),
   post: <T>(path: string, body?: unknown, options?: RequestOptions) => request<T>('POST', path, body, options),
