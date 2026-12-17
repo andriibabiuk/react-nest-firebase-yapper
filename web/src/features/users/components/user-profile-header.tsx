@@ -19,6 +19,7 @@ export function UserProfileHeader({ user, isOwnProfile }: UserProfileHeaderProps
     <header className="flex flex-wrap items-center gap-4">
       <UserAvatar
         photoPath={user.photoPath}
+        providerPhotoUrl={user.providerPhotoUrl}
         firstName={user.firstName}
         lastName={user.lastName}
         className={AVATAR_CLASS_NAME}

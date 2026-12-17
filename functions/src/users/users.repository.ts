@@ -12,8 +12,8 @@ import {
   type NewUserProfile,
   type UserDocument,
   type UserProfile,
-  type UserProfileChanges,
   type UserProfileUpdate,
+  type UserProfileWrite,
 } from './user-profile.js'
 
 const USERS_COLLECTION = 'users'
@@ -37,6 +37,7 @@ function toProfile(snapshot: DocumentSnapshot<UserDocument>): UserProfile | null
     firstName: data.firstName,
     lastName: data.lastName,
     photoPath: data.photoPath,
+    providerPhotoUrl: data.providerPhotoUrl ?? null,
     createdAt: data.createdAt.toDate().toISOString(),
     updatedAt: data.updatedAt.toDate().toISOString(),
   }
@@ -64,6 +65,7 @@ export class UsersRepository {
         firstName: profile.firstName,
         lastName: profile.lastName,
         photoPath: null,
+        providerPhotoUrl: profile.providerPhotoUrl,
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       })
@@ -75,7 +77,7 @@ export class UsersRepository {
     return this.getExisting(uid)
   }
 
-  async update(uid: string, changes: UserProfileChanges): Promise<UserProfileUpdate> {
+  async update(uid: string, changes: UserProfileWrite): Promise<UserProfileUpdate> {
     const previousPhotoPath = await this.firestore.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(this.doc(uid))
       const current = snapshot.data()
@@ -86,11 +88,27 @@ export class UsersRepository {
         ...(changes.firstName !== undefined && { firstName: changes.firstName }),
         ...(changes.lastName !== undefined && { lastName: changes.lastName }),
         ...(changes.photoPath !== undefined && { photoPath: changes.photoPath }),
+        ...(changes.providerPhotoUrl !== undefined && { providerPhotoUrl: changes.providerPhotoUrl }),
         updatedAt: FieldValue.serverTimestamp(),
       })
       return current.photoPath
     })
     return { profile: await this.getExisting(uid), previousPhotoPath }
+  }
+
+  async fillProviderPhotoUrl(uid: string, providerPhotoUrl: string): Promise<UserProfile> {
+    await this.firestore.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(this.doc(uid))
+      const current = snapshot.data()
+      if (!current || current.photoPath !== null || current.providerPhotoUrl !== undefined) {
+        return
+      }
+      transaction.update(this.firestore.collection(USERS_COLLECTION).doc(uid), {
+        providerPhotoUrl,
+        updatedAt: FieldValue.serverTimestamp(),
+      })
+    })
+    return this.getExisting(uid)
   }
 
   private async getExisting(uid: string): Promise<UserProfile> {

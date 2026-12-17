@@ -6,6 +6,7 @@ export function toPublicUserProfile(profile: UserProfile): PublicUserProfile {
     firstName: profile.firstName,
     lastName: profile.lastName,
     photoPath: profile.photoPath,
+    providerPhotoUrl: profile.providerPhotoUrl,
     createdAt: profile.createdAt,
   }
 }

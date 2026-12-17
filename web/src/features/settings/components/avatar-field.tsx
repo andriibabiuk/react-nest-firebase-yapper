@@ -75,6 +75,7 @@ export function AvatarField({ me }: AvatarFieldProps) {
     <div className="flex flex-wrap items-center gap-4">
       <UserAvatar
         photoPath={me.photoPath}
+        providerPhotoUrl={me.providerPhotoUrl}
         firstName={me.firstName}
         lastName={me.lastName}
         className="size-20 *:data-[slot=avatar-fallback]:text-2xl"
@@ -85,7 +86,7 @@ export function AvatarField({ me }: AvatarFieldProps) {
             <UploadIcon aria-hidden />
             Upload photo
           </Button>
-          {me.photoPath && (
+          {(me.photoPath ?? me.providerPhotoUrl) && (
             <Button type="button" variant="ghost" size="sm" onClick={handleRemove} disabled={busy}>
               Remove photo
             </Button>

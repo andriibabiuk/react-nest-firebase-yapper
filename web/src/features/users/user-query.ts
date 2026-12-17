@@ -6,6 +6,7 @@ export type PublicUser = {
   firstName: string
   lastName: string
   photoPath: string | null
+  providerPhotoUrl: string | null
   createdAt: string
 }
 

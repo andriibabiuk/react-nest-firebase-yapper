@@ -11,19 +11,21 @@ function initials(firstName: string, lastName: string): string {
 
 type UserAvatarProps = {
   photoPath: string | null
+  providerPhotoUrl: string | null
   firstName: string
   lastName: string
   size?: ComponentProps<typeof Avatar>['size']
   className?: string
 }
 
-export function UserAvatar({ photoPath, firstName, lastName, size, className }: UserAvatarProps) {
-  const { data: url } = useAvatarUrl(photoPath)
+export function UserAvatar({ photoPath, providerPhotoUrl, firstName, lastName, size, className }: UserAvatarProps) {
+  const uploaded = useAvatarUrl(photoPath)
+  const src = photoPath === null || uploaded.isError ? providerPhotoUrl : uploaded.data
   const letters = initials(firstName, lastName)
 
   return (
     <Avatar size={size} className={className} aria-hidden>
-      {url && <AvatarImage src={url} alt="" />}
+      {src && <AvatarImage key={src} src={src} alt="" referrerPolicy="no-referrer" />}
       <AvatarFallback>{letters || <UserIcon className="size-1/2" />}</AvatarFallback>
     </Avatar>
   )

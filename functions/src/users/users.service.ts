@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common'
+import { type AuthUser } from '../auth/auth-user.js'
 import { AvatarStorage } from '../avatars/avatar-storage.service.js'
 import { isOwnAvatarPath } from '../avatars/avatar-policy.js'
 import { validationFailed } from '../common/validation-exception.factory.js'
@@ -8,7 +9,9 @@ import {
   type PublicUserProfile,
   type UserProfile,
   type UserProfileChanges,
+  type UserProfileWrite,
 } from './user-profile.js'
+import { toProviderPhotoUrl } from './provider-photo-url.js'
 import { toPublicUserProfile } from './user-profile.mapper.js'
 import { UserNotFoundException } from './user-not-found.exception.js'
 import { UsersRepository } from './users.repository.js'
@@ -17,7 +20,9 @@ function limitName(name: string): string {
   return Array.from(name).slice(0, NAME_MAX_LENGTH).join('').trim()
 }
 
-function namesFromDisplayName(name: string | null): NewUserProfile {
+type ProfileNames = Pick<NewUserProfile, 'firstName' | 'lastName'>
+
+function namesFromDisplayName(name: string | null): ProfileNames {
   const trimmed = name?.trim() ?? ''
   const space = trimmed.indexOf(' ')
   if (space === -1) {
@@ -33,12 +38,29 @@ export class UsersService {
     private readonly avatarStorage: AvatarStorage,
   ) {}
 
-  async getOrCreateProfile(uid: string, displayName: string | null): Promise<UserProfile> {
-    const existing = await this.usersRepository.findById(uid)
-    if (existing) {
-      return existing
+  async getOwnProfile(user: AuthUser): Promise<UserProfile> {
+    const existing = await this.usersRepository.findById(user.uid)
+    if (!existing) {
+      return this.createProfile(user)
     }
-    return this.usersRepository.createIfAbsent(uid, namesFromDisplayName(displayName))
+    const providerPhotoUrl = toProviderPhotoUrl(user.picture)
+    if (providerPhotoUrl !== null && existing.photoPath === null && existing.providerPhotoUrl === null) {
+      return this.usersRepository.fillProviderPhotoUrl(user.uid, providerPhotoUrl)
+    }
+    return existing
+  }
+
+  private async ensureProfile(user: AuthUser): Promise<void> {
+    if (!(await this.usersRepository.findById(user.uid))) {
+      await this.createProfile(user)
+    }
+  }
+
+  private createProfile(user: AuthUser): Promise<UserProfile> {
+    return this.usersRepository.createIfAbsent(user.uid, {
+      ...namesFromDisplayName(user.name),
+      providerPhotoUrl: toProviderPhotoUrl(user.picture),
+    })
   }
 
   async getPublicProfile(uid: string): Promise<PublicUserProfile> {
@@ -49,15 +71,17 @@ export class UsersService {
     return toPublicUserProfile(profile)
   }
 
-  async updateProfile(uid: string, displayName: string | null, changes: UserProfileChanges): Promise<UserProfile> {
+  async updateProfile(user: AuthUser, changes: UserProfileChanges): Promise<UserProfile> {
+    const { uid } = user
     if (typeof changes.photoPath === 'string') {
       const problem = await this.avatarStorage.findProblem(uid, changes.photoPath)
       if (problem !== null) {
         throw validationFailed([{ field: 'photoPath', constraints: [problem] }])
       }
     }
-    await this.getOrCreateProfile(uid, displayName)
-    const { profile, previousPhotoPath } = await this.usersRepository.update(uid, changes)
+    await this.ensureProfile(user)
+    const write: UserProfileWrite = changes.photoPath === undefined ? changes : { ...changes, providerPhotoUrl: null }
+    const { profile, previousPhotoPath } = await this.usersRepository.update(uid, write)
     if (previousPhotoPath && previousPhotoPath !== profile.photoPath && isOwnAvatarPath(uid, previousPhotoPath)) {
       await this.avatarStorage.deleteQuietly(previousPhotoPath)
     }

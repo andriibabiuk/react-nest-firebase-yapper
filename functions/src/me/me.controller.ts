@@ -18,7 +18,7 @@ export class MeController {
 
   @Get()
   async getMe(@CurrentUser() user: AuthUser): Promise<MeResponse> {
-    return toMeResponse(await this.usersService.getOrCreateProfile(user.uid, user.name), user)
+    return toMeResponse(await this.usersService.getOwnProfile(user), user)
   }
 
   @Patch()
@@ -27,6 +27,6 @@ export class MeController {
     @Body(new RequireAnyFieldPipe<UpdateMeDto>(['firstName', 'lastName', 'photoPath'])) body: UpdateMeDto,
   ): Promise<MeResponse> {
     const changes = { firstName: body.firstName, lastName: body.lastName, photoPath: body.photoPath }
-    return toMeResponse(await this.usersService.updateProfile(user.uid, user.name, changes), user)
+    return toMeResponse(await this.usersService.updateProfile(user, changes), user)
   }
 }

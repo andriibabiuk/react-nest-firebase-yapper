@@ -42,6 +42,7 @@ export function UserMenu({ user }: UserMenuProps) {
       <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="max-w-56 min-w-0 pl-1" />}>
         <UserAvatar
           photoPath={me?.photoPath ?? null}
+          providerPhotoUrl={me?.providerPhotoUrl ?? null}
           firstName={me?.firstName ?? ''}
           lastName={me?.lastName ?? ''}
           size="sm"

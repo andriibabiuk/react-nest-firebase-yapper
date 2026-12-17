@@ -8,6 +8,7 @@ export type Me = {
   firstName: string
   lastName: string
   photoPath: string | null
+  providerPhotoUrl: string | null
   createdAt: string
   updatedAt: string
   email: string | null
@@ -28,8 +29,8 @@ export async function setMeQueryData(queryClient: QueryClient, me: Me): Promise<
   const queryKey = meQueryKey(me.uid)
   await queryClient.cancelQueries({ queryKey })
   queryClient.setQueryData(queryKey, me)
-  const { uid, firstName, lastName, photoPath, createdAt } = me
-  await setUserQueryData(queryClient, { uid, firstName, lastName, photoPath, createdAt })
+  const { uid, firstName, lastName, photoPath, providerPhotoUrl, createdAt } = me
+  await setUserQueryData(queryClient, { uid, firstName, lastName, photoPath, providerPhotoUrl, createdAt })
 }
 
 export function useMe() {
