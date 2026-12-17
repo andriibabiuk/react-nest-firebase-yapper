@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
 import { Outlet } from 'react-router'
 import { AppHeader } from './app-header'
+import { PageLoader } from './page-loader'
 
 export function AppShell({ header, children }: { header?: ReactNode; children: ReactNode }) {
   return (
@@ -15,6 +16,14 @@ export function AppLayout() {
   return (
     <AppShell header={<AppHeader />}>
       <Outlet />
+    </AppShell>
+  )
+}
+
+export function AppLayoutFallback() {
+  return (
+    <AppShell header={<AppHeader />}>
+      <PageLoader />
     </AppShell>
   )
 }

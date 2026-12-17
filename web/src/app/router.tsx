@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router'
-import { AppLayout } from '@/components/layout/app-layout'
+import { AppLayout, AppLayoutFallback } from '@/components/layout/app-layout'
+import { GuestOnly, RequireAuth } from '@/features/auth/route-guards'
 import { paths } from '@/lib/paths'
 import { HomePage } from '@/pages/home-page'
 import { NotFoundPage } from '@/pages/not-found-page'
@@ -9,13 +10,30 @@ export const router = createBrowserRouter([
   {
     path: paths.home,
     Component: AppLayout,
+    HydrateFallback: AppLayoutFallback,
     ErrorBoundary: RootErrorPage,
     children: [
       {
         ErrorBoundary: RouteErrorPage,
         children: [
-          { index: true, Component: HomePage },
-          { path: '*', Component: NotFoundPage },
+          {
+            Component: GuestOnly,
+            children: [
+              {
+                path: paths.signIn,
+                lazy: {
+                  Component: async () => (await import('@/pages/sign-in-page')).SignInPage,
+                },
+              },
+            ],
+          },
+          {
+            Component: RequireAuth,
+            children: [
+              { index: true, Component: HomePage },
+              { path: '*', Component: NotFoundPage },
+            ],
+          },
         ],
       },
     ],

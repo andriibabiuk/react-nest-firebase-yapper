@@ -45,7 +45,7 @@ function isErrorEnvelope(value: unknown): value is ErrorEnvelope {
   )
 }
 
-const NETWORK_ERROR_MESSAGE = 'Unable to reach the server. Check your connection and try again.'
+export const NETWORK_ERROR_MESSAGE = 'Unable to reach the server. Check your connection and try again.'
 
 async function getIdToken(): Promise<string | null> {
   try {
