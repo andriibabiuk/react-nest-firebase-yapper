@@ -1,7 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { EmailAuthProvider, reload, sendEmailVerification, type User } from 'firebase/auth'
+import { reload, sendEmailVerification, type User } from 'firebase/auth'
 import { meQueryKey } from '@/features/me/me-query'
 import { paths } from '@/lib/paths'
+import { hasPasswordProvider } from './auth-providers'
 
 function sentAtKey(uid: string): string {
   return `yapper:verification-email-sent-at:${uid}`
@@ -25,11 +26,7 @@ export function recordVerificationEmailSentAt(uid: string, sentAt: number): void
 }
 
 export function needsEmailVerification(user: User, emailVerified: boolean): boolean {
-  return (
-    !emailVerified &&
-    user.email !== null &&
-    user.providerData.some((provider) => provider.providerId === EmailAuthProvider.PROVIDER_ID)
-  )
+  return !emailVerified && user.email !== null && hasPasswordProvider(user)
 }
 
 export async function sendVerificationEmail(user: User): Promise<number> {

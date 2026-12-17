@@ -1,3 +1,4 @@
+import { PasswordSection } from '@/features/settings/components/password-section'
 import { ProfileSection } from '@/features/settings/components/profile-section'
 
 export function SettingsPage() {
@@ -8,6 +9,7 @@ export function SettingsPage() {
         <p className="text-muted-foreground">Manage your Yapper account.</p>
       </header>
       <ProfileSection />
+      <PasswordSection />
     </div>
   )
 }

@@ -109,6 +109,32 @@ export function passwordResetErrorMessage(error: unknown): string {
   return authErrorMessage(error, PASSWORD_RESET_MESSAGES, 'The reset email could not be sent. Please try again.')
 }
 
+export type PasswordChangeErrorField = 'currentPassword' | 'newPassword' | 'root'
+
+export type PasswordChangeError = {
+  field: PasswordChangeErrorField
+  message: string
+}
+
+const PASSWORD_CHANGE_FIELD_ERRORS: Partial<Record<string, PasswordChangeError>> = {
+  [AuthErrorCodes.INVALID_LOGIN_CREDENTIALS]: {
+    field: 'currentPassword',
+    message: 'Your current password is incorrect.',
+  },
+  [AuthErrorCodes.INVALID_PASSWORD]: { field: 'currentPassword', message: 'Your current password is incorrect.' },
+  [AuthErrorCodes.WEAK_PASSWORD]: {
+    field: 'newPassword',
+    message: 'This password is too weak. Choose a longer, less common password.',
+  },
+}
+
+export function passwordChangeError(error: unknown): PasswordChangeError {
+  const code = firebaseErrorCode(error)
+  const fieldError = code === undefined ? undefined : PASSWORD_CHANGE_FIELD_ERRORS[code]
+  if (fieldError && !isNetworkError(error)) return fieldError
+  return { field: 'root', message: authErrorMessage(error, {}, 'Could not change your password. Please try again.') }
+}
+
 export function verificationCheckErrorMessage(error: unknown): string {
   return authErrorMessage(error, {}, 'Could not check your verification status. Please try again.')
 }
