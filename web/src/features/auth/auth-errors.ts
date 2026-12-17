@@ -35,17 +35,41 @@ function authErrorMessage(error: unknown, messages: ErrorMessages, fallback: str
 }
 
 const WRONG_CREDENTIALS_MESSAGE = 'Incorrect email or password.'
+const ACCOUNT_DISABLED_MESSAGE = 'This account has been disabled.'
 
 const SIGN_IN_MESSAGES: ErrorMessages = {
   [AuthErrorCodes.INVALID_LOGIN_CREDENTIALS]: WRONG_CREDENTIALS_MESSAGE,
   [AuthErrorCodes.INVALID_PASSWORD]: WRONG_CREDENTIALS_MESSAGE,
   [AuthErrorCodes.USER_DELETED]: WRONG_CREDENTIALS_MESSAGE,
   [AuthErrorCodes.INVALID_EMAIL]: INVALID_EMAIL_MESSAGE,
-  [AuthErrorCodes.USER_DISABLED]: 'This account has been disabled.',
+  [AuthErrorCodes.USER_DISABLED]: ACCOUNT_DISABLED_MESSAGE,
 }
 
 export function signInErrorMessage(error: unknown): string {
   return authErrorMessage(error, SIGN_IN_MESSAGES, 'Could not sign in. Please try again.')
+}
+
+export function isPopupBlockedError(error: unknown): boolean {
+  return firebaseErrorCode(error) === AuthErrorCodes.POPUP_BLOCKED
+}
+
+const SILENT_GOOGLE_ERROR_CODES = new Set<string>([
+  AuthErrorCodes.POPUP_CLOSED_BY_USER,
+  AuthErrorCodes.EXPIRED_POPUP_REQUEST,
+  AuthErrorCodes.USER_CANCELLED,
+  AuthErrorCodes.REDIRECT_CANCELLED_BY_USER,
+])
+
+const GOOGLE_SIGN_IN_MESSAGES: ErrorMessages = {
+  [AuthErrorCodes.NEED_CONFIRMATION]:
+    'An account with this email already exists. Sign in with your email and password instead.',
+  [AuthErrorCodes.USER_DISABLED]: ACCOUNT_DISABLED_MESSAGE,
+}
+
+export function googleSignInErrorMessage(error: unknown): string | null {
+  const code = firebaseErrorCode(error)
+  if (code !== undefined && SILENT_GOOGLE_ERROR_CODES.has(code)) return null
+  return authErrorMessage(error, GOOGLE_SIGN_IN_MESSAGES, 'Could not sign in with Google. Please try again.')
 }
 
 const SIGN_UP_MESSAGES: ErrorMessages = {

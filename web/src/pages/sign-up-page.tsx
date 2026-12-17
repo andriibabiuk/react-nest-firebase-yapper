@@ -23,7 +23,7 @@ export function SignUpPage() {
       ) : (
         <AuthCard
           title="Create an account"
-          description="Join Yapper with your name, email and a password."
+          description="Join Yapper with Google or with your email address."
           footer={<AuthSwitchLink prompt="Already have an account?" label="Sign in" to={paths.signIn} />}
         >
           <SignUpForm onSignUp={signUp.signUp} />
