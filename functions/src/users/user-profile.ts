@@ -24,6 +24,11 @@ export interface NewUserProfile {
   lastName: string
 }
 
-export type UserProfileChanges = Partial<NewUserProfile>
+export type UserProfileChanges = Partial<NewUserProfile & Pick<UserProfile, 'photoPath'>>
+
+export interface UserProfileUpdate {
+  profile: UserProfile
+  previousPhotoPath: string | null
+}
 
 export type PublicUserProfile = Pick<UserProfile, 'uid' | 'firstName' | 'lastName' | 'photoPath' | 'createdAt'>

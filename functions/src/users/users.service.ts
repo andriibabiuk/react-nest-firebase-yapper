@@ -1,4 +1,7 @@
 import { Injectable } from '@nestjs/common'
+import { AvatarStorage } from '../avatars/avatar-storage.service.js'
+import { isOwnAvatarPath } from '../avatars/avatar-policy.js'
+import { validationFailed } from '../common/validation-exception.factory.js'
 import {
   NAME_MAX_LENGTH,
   type NewUserProfile,
@@ -25,7 +28,10 @@ function namesFromDisplayName(name: string | null): NewUserProfile {
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly usersRepository: UsersRepository) {}
+  constructor(
+    private readonly usersRepository: UsersRepository,
+    private readonly avatarStorage: AvatarStorage,
+  ) {}
 
   async getOrCreateProfile(uid: string, displayName: string | null): Promise<UserProfile> {
     const existing = await this.usersRepository.findById(uid)
@@ -44,7 +50,17 @@ export class UsersService {
   }
 
   async updateProfile(uid: string, displayName: string | null, changes: UserProfileChanges): Promise<UserProfile> {
+    if (typeof changes.photoPath === 'string') {
+      const problem = await this.avatarStorage.findProblem(uid, changes.photoPath)
+      if (problem !== null) {
+        throw validationFailed([{ field: 'photoPath', constraints: [problem] }])
+      }
+    }
     await this.getOrCreateProfile(uid, displayName)
-    return this.usersRepository.update(uid, changes)
+    const { profile, previousPhotoPath } = await this.usersRepository.update(uid, changes)
+    if (previousPhotoPath && previousPhotoPath !== profile.photoPath && isOwnAvatarPath(uid, previousPhotoPath)) {
+      await this.avatarStorage.deleteQuietly(previousPhotoPath)
+    }
+    return profile
   }
 }

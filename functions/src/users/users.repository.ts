@@ -8,7 +8,13 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
-import { type NewUserProfile, type UserDocument, type UserProfile, type UserProfileChanges } from './user-profile.js'
+import {
+  type NewUserProfile,
+  type UserDocument,
+  type UserProfile,
+  type UserProfileChanges,
+  type UserProfileUpdate,
+} from './user-profile.js'
 
 const USERS_COLLECTION = 'users'
 
@@ -69,16 +75,22 @@ export class UsersRepository {
     return this.getExisting(uid)
   }
 
-  async update(uid: string, changes: UserProfileChanges): Promise<UserProfile> {
-    await this.firestore
-      .collection(USERS_COLLECTION)
-      .doc(uid)
-      .update({
+  async update(uid: string, changes: UserProfileChanges): Promise<UserProfileUpdate> {
+    const previousPhotoPath = await this.firestore.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(this.doc(uid))
+      const current = snapshot.data()
+      if (!current) {
+        throw new Error(`User profile ${uid} is missing`)
+      }
+      transaction.update(this.firestore.collection(USERS_COLLECTION).doc(uid), {
         ...(changes.firstName !== undefined && { firstName: changes.firstName }),
         ...(changes.lastName !== undefined && { lastName: changes.lastName }),
+        ...(changes.photoPath !== undefined && { photoPath: changes.photoPath }),
         updatedAt: FieldValue.serverTimestamp(),
       })
-    return this.getExisting(uid)
+      return current.photoPath
+    })
+    return { profile: await this.getExisting(uid), previousPhotoPath }
   }
 
   private async getExisting(uid: string): Promise<UserProfile> {
