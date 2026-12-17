@@ -13,7 +13,7 @@ export type Me = {
   emailVerified: boolean
 }
 
-export type MeChanges = Partial<Pick<Me, 'firstName' | 'lastName'>>
+export type MeChanges = Partial<Pick<Me, 'firstName' | 'lastName' | 'photoPath'>>
 
 export function meQueryKey(uid: string | null) {
   return ['me', uid] as const

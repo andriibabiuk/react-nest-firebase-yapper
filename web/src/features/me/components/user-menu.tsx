@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { UserAvatar } from '@/features/avatars/components/user-avatar'
 import { auth } from '@/lib/firebase'
 import { paths } from '@/lib/paths'
 import { type Me, useMe } from '../me-query'
@@ -38,7 +39,13 @@ export function UserMenu({ user }: UserMenuProps) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="max-w-56 min-w-0" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="max-w-56 min-w-0 pl-1" />}>
+        <UserAvatar
+          photoPath={me?.photoPath ?? null}
+          firstName={me?.firstName ?? ''}
+          lastName={me?.lastName ?? ''}
+          size="sm"
+        />
         <span className="truncate" data-testid="current-user">
           {name}
         </span>

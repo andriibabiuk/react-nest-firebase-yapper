@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
 import { useMe } from '@/features/me/me-query'
 import { apiErrorMessage } from '@/lib/api'
+import { AvatarField } from './avatar-field'
 import { ProfileForm } from './profile-form'
 import { SettingsSection } from './settings-section'
 
@@ -13,9 +14,16 @@ export function ProfileSection() {
   }
 
   return (
-    <SettingsSection id="profile" title="Profile" description="Your name is shown to other people on Yapper.">
+    <SettingsSection
+      id="profile"
+      title="Profile"
+      description="Your photo and name are shown to other people on Yapper."
+    >
       {me.data ? (
-        <ProfileForm key={me.data.uid} me={me.data} />
+        <div key={me.data.uid} className="flex flex-col gap-6">
+          <AvatarField me={me.data} />
+          <ProfileForm me={me.data} />
+        </div>
       ) : me.isError ? (
         <div className="flex flex-col items-start gap-3">
           <FieldError>{apiErrorMessage(me.error, 'Could not load your profile. Please try again.')}</FieldError>
