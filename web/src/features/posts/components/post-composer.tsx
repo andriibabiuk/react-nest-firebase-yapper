@@ -1,107 +1,26 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ImagePlusIcon } from 'lucide-react'
 import { type ChangeEvent, useRef } from 'react'
-import { type Control, Controller, useForm } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
+import { FieldError } from '@/components/ui/field'
 import { useAuth } from '@/features/auth/auth-context'
 import { needsEmailVerification } from '@/features/auth/email-verification'
 import { ImagePreparationError } from '@/features/uploads/prepare-image'
 import { isUploadCanceled, UPLOAD_CANCELED_MESSAGE } from '@/features/uploads/upload-errors'
-import { apiErrorMessage, apiValidationFields } from '@/lib/api'
+import { apiErrorMessage } from '@/lib/api'
 import { postPath } from '@/lib/paths'
 import { cn } from '@/lib/utils'
 import { isEmailNotVerifiedError, postImageErrorMessage, useCreatePost } from '../create-post-mutation'
 import { POST_IMAGE_FILE_ACCEPT } from '../post-image-policy'
-import {
-  characterCount,
-  POST_TEXT_MAX_LENGTH,
-  POST_TITLE_MAX_LENGTH,
-  type PostInput,
-  type PostValues,
-  postSchema,
-} from '../post-schema'
+import { type PostInput, type PostValues, postSchema, setPostFieldErrors } from '../post-schema'
 import type { PostSubmitStatus } from '../submit-post'
 import { usePostImage } from '../use-post-image'
 import { PostImagePreview } from './post-image-preview'
+import { PostTextField } from './post-text-field'
 
-type PostField = keyof PostValues
-
-const FIELDS: Record<PostField, { label: string; maxLength: number }> = {
-  title: { label: 'Title', maxLength: POST_TITLE_MAX_LENGTH },
-  text: { label: 'Text', maxLength: POST_TEXT_MAX_LENGTH },
-}
-
-const COUNTER_THRESHOLD = 0.8
 const CARD_CLASS_NAME = 'rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10'
-
-const isPostField = (field: string): field is PostField => Object.hasOwn(FIELDS, field)
-
-const counterId = (name: PostField) => `post-composer-${name}-count`
-const inputId = (name: PostField) => `post-composer-${name}`
-
-type CharacterCounterProps = {
-  name: PostField
-  count: number
-}
-
-function CharacterCounter({ name, count }: CharacterCounterProps) {
-  const { maxLength } = FIELDS[name]
-
-  return (
-    <p
-      id={counterId(name)}
-      className={cn(
-        'ml-auto shrink-0 text-xs text-muted-foreground tabular-nums',
-        count > maxLength && 'text-destructive',
-      )}
-    >
-      {count}/{maxLength}
-    </p>
-  )
-}
-
-type ComposerFieldProps = {
-  control: Control<PostInput, unknown, PostValues>
-  name: PostField
-  multiline?: boolean
-  placeholder: string
-}
-
-function ComposerField({ control, name, multiline = false, placeholder }: ComposerFieldProps) {
-  return (
-    <Controller
-      name={name}
-      control={control}
-      render={({ field, fieldState }) => {
-        const count = characterCount(field.value.trim())
-        const showCounter = count >= FIELDS[name].maxLength * COUNTER_THRESHOLD
-        const inputProps = {
-          ...field,
-          id: inputId(name),
-          placeholder,
-          'aria-invalid': fieldState.invalid,
-          'aria-describedby': showCounter ? counterId(name) : undefined,
-        }
-        return (
-          <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={inputId(name)} className="sr-only">
-              {FIELDS[name].label}
-            </FieldLabel>
-            {multiline ? <Textarea {...inputProps} className="max-h-80 overflow-y-auto" /> : <Input {...inputProps} />}
-            <div className="flex items-start gap-3 empty:hidden">
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-              {showCounter && <CharacterCounter name={name} count={count} />}
-            </div>
-          </Field>
-        )
-      }}
-    />
-  )
-}
 
 function submitStatusText(status: PostSubmitStatus | null): string {
   if (status?.phase === 'preparing') return 'Preparing image...'
@@ -136,25 +55,13 @@ function PostComposerForm({ uid }: PostComposerFormProps) {
         },
         onError: (error) => {
           if (isUploadCanceled(error) || error instanceof ImagePreparationError) return
-          const fields = apiValidationFields(error).filter(isPostField)
           const imageMessage = postImageErrorMessage(error)
           if (imageMessage) form.setError('root', { message: imageMessage })
-          if (fields.length === 0) {
-            if (imageMessage) return
-            const message = isEmailNotVerifiedError(error)
-              ? 'Verify your email address before posting.'
-              : apiErrorMessage(error, 'Could not publish your post. Please try again.')
-            form.setError('root', { message })
-            return
-          }
-          fields.forEach((field, index) => {
-            const { label, maxLength } = FIELDS[field]
-            form.setError(
-              field,
-              { message: `${label} must be 1 to ${String(maxLength)} characters.` },
-              { shouldFocus: index === 0 },
-            )
-          })
+          if (setPostFieldErrors(form.setError, error) || imageMessage) return
+          const message = isEmailNotVerifiedError(error)
+            ? 'Verify your email address before posting.'
+            : apiErrorMessage(error, 'Could not publish your post. Please try again.')
+          form.setError('root', { message })
         },
       },
     )
@@ -188,8 +95,15 @@ function PostComposerForm({ uid }: PostComposerFormProps) {
       onSubmit={(event) => void form.handleSubmit(handlePost)(event)}
     >
       <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
-        <ComposerField control={form.control} name="title" placeholder="Title" />
-        <ComposerField control={form.control} name="text" placeholder="What's on your mind?" multiline />
+        <PostTextField control={form.control} name="title" idPrefix="post-composer" placeholder="Title" hideLabel />
+        <PostTextField
+          control={form.control}
+          name="text"
+          idPrefix="post-composer"
+          placeholder="What's on your mind?"
+          multiline
+          hideLabel
+        />
         <PostImagePreview attachment={image.attachment} error={image.error} onRemove={handleRemoveImage} />
         {errors.root?.message && <FieldError>{errors.root.message}</FieldError>}
       </fieldset>

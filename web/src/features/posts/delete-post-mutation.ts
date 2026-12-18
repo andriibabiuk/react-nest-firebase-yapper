@@ -1,9 +1,9 @@
-import { type InfiniteData, type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { isPostNotFoundError, type Post, postQueryKey } from './post-query'
-import { type PostPage, userPostsQueryKey } from './user-posts-query'
+import { type PostRef, removePostFromCaches } from './post-cache'
+import { isPostNotFoundError } from './post-query'
 
-export type DeletedPost = Pick<Post, 'id' | 'author'>
+export type DeletedPost = PostRef
 
 type UseDeletePostOptions = {
   onDeleted?: (post: DeletedPost) => void
@@ -18,26 +18,12 @@ export async function deletePost(post: DeletedPost): Promise<DeletedPost> {
   return post
 }
 
-async function removeDeletedPost(queryClient: QueryClient, { id, author }: DeletedPost): Promise<void> {
-  const listKey = userPostsQueryKey(author.uid)
-  await queryClient.cancelQueries({ queryKey: listKey })
-  queryClient.setQueryData<InfiniteData<PostPage, string | null>>(listKey, (data) => {
-    if (!data) return data
-    return {
-      ...data,
-      pages: data.pages.map((page) => ({ ...page, items: page.items.filter((item) => item.id !== id) })),
-    }
-  })
-  queryClient.removeQueries({ queryKey: postQueryKey(id), exact: true })
-  void queryClient.invalidateQueries({ queryKey: listKey })
-}
-
 export function useDeletePost({ onDeleted }: UseDeletePostOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: deletePost,
     onSuccess: async (post) => {
-      await removeDeletedPost(queryClient, post)
+      await removePostFromCaches(queryClient, post)
       onDeleted?.(post)
     },
   })
