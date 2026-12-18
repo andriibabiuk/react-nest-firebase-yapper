@@ -1,8 +1,11 @@
 import { Injectable } from '@nestjs/common'
 import { type AuthUser } from '../auth/auth-user.js'
+import { type Page } from '../common/page.js'
+import { validationFailed } from '../common/validation-exception.factory.js'
 import { missingAuthorProfile, toAuthorProfile } from '../users/user-profile.mapper.js'
 import { UsersService } from '../users/users.service.js'
 import { type NewPost, type PostChanges, type PostMutationResult, type PostRecord, type PostResponse } from './post.js'
+import { decodePostCursor, encodePostCursor } from './post-cursor.js'
 import { toPostResponse } from './post.mapper.js'
 import { PostForbiddenException } from './post-forbidden.exception.js'
 import { PostNotFoundException } from './post-not-found.exception.js'
@@ -39,6 +42,23 @@ export class PostsService {
     }
     const [response] = await this.withAuthors([post])
     return response
+  }
+
+  async listUserPosts(uid: string, limit: number, cursorValue: string | undefined): Promise<Page<PostResponse>> {
+    const cursor = cursorValue === undefined ? null : decodePostCursor(cursorValue)
+    if (cursorValue !== undefined && cursor === null) {
+      throw validationFailed([
+        { field: 'cursor', constraints: ['cursor must be a cursor returned by a previous page'] },
+      ])
+    }
+    const [, slice] = await Promise.all([
+      this.usersService.getPublicProfile(uid),
+      this.postsRepository.findByAuthor(uid, limit, cursor),
+    ])
+    return {
+      items: await this.withAuthors(slice.posts),
+      nextCursor: slice.nextCursor === null ? null : encodePostCursor(slice.nextCursor),
+    }
   }
 
   async updatePost(user: AuthUser, id: string, changes: PostChanges): Promise<PostResponse> {

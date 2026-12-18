@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import {
   type DocumentSnapshot,
+  FieldPath,
   FieldValue,
   Firestore,
   type FirestoreDataConverter,
@@ -8,10 +9,16 @@ import {
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
 import { EMPTY_POST_COUNTS, hotScore } from './hot-score.js'
+import { type PostCursor } from './post-cursor.js'
 import { type NewPost, type PostChanges, type PostDocument, type PostMutationResult, type PostRecord } from './post.js'
 
 const POSTS_COLLECTION = 'posts'
 const MILLISECONDS_PER_SECOND = 1000
+
+export interface PostsSlice {
+  posts: PostRecord[]
+  nextCursor: PostCursor | null
+}
 
 const postConverter: FirestoreDataConverter<PostDocument> = {
   toFirestore: (post) => post,
@@ -55,6 +62,24 @@ export class PostsRepository {
       return null
     }
     return toPost(await this.doc(id).get())
+  }
+
+  async findByAuthor(authorId: string, limit: number, cursor: PostCursor | null): Promise<PostsSlice> {
+    let query = this.collection()
+      .withConverter(postConverter)
+      .where('authorId', '==', authorId)
+      .orderBy('createdAt', 'desc')
+      .orderBy(FieldPath.documentId(), 'desc')
+    if (cursor) {
+      query = query.startAfter(cursor.createdAt, cursor.id)
+    }
+    const snapshot = await query.limit(limit + 1).get()
+    const page = snapshot.docs.slice(0, limit)
+    const last = page.at(-1)
+    return {
+      posts: page.map(toPost).filter((post) => post !== null),
+      nextCursor: snapshot.size > limit && last ? { createdAt: last.data().createdAt, id: last.id } : null,
+    }
   }
 
   async create(authorId: string, post: NewPost): Promise<PostRecord> {
