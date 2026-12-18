@@ -1,4 +1,4 @@
-import { EllipsisIcon, Trash2Icon } from 'lucide-react'
+import { EllipsisIcon, PencilIcon, Trash2Icon } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,8 +11,9 @@ import {
 import type { DeletedPost } from '../delete-post-mutation'
 import type { Post } from '../post-query'
 import { DeletePostDialog } from './delete-post-dialog'
+import { EditPostDialog } from './edit-post-dialog'
 
-type PostDialog = 'delete'
+type PostDialog = 'edit' | 'delete'
 
 type PostActionsMenuProps = {
   post: Post
@@ -24,6 +25,10 @@ export function PostActionsMenu({ post, onDeleted }: PostActionsMenuProps) {
 
   const handleDialogOpenChange = (open: boolean) => {
     if (!open) setDialog(null)
+  }
+
+  const handleEdit = () => {
+    setDialog('edit')
   }
 
   const handleDelete = () => {
@@ -40,6 +45,10 @@ export function PostActionsMenu({ post, onDeleted }: PostActionsMenuProps) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-40">
           <DropdownMenuGroup>
+            <DropdownMenuItem onClick={handleEdit}>
+              <PencilIcon aria-hidden />
+              Edit
+            </DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onClick={handleDelete}>
               <Trash2Icon aria-hidden />
               Delete
@@ -47,6 +56,7 @@ export function PostActionsMenu({ post, onDeleted }: PostActionsMenuProps) {
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+      <EditPostDialog post={post} open={dialog === 'edit'} onOpenChange={handleDialogOpenChange} onGone={onDeleted} />
       <DeletePostDialog
         post={post}
         open={dialog === 'delete'}
