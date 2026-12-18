@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, ScrollRestoration } from 'react-router'
 import { AppHeader } from './app-header'
 import { PageLoader } from './page-loader'
 
@@ -16,6 +16,7 @@ export function AppLayout() {
   return (
     <AppShell header={<AppHeader />}>
       <Outlet />
+      <ScrollRestoration />
     </AppShell>
   )
 }
