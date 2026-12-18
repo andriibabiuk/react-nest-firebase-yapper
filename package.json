@@ -18,6 +18,7 @@
     "preemulators": "node -e \"require('node:fs').mkdirSync('.emulator-data',{recursive:true})\" && npm run build",
     "emulators": "cross-env FUNCTIONS_DISCOVERY_TIMEOUT=30 firebase emulators:start --project yapper-162c0 --import=.emulator-data --export-on-exit=.emulator-data",
     "emulators:export": "firebase emulators:export .emulator-data --project yapper-162c0",
+    "seed": "node scripts/seed.mjs",
     "deploy": "npm run build && firebase deploy --project yapper-162c0",
     "deploy:rules": "firebase deploy --project yapper-162c0 --only firestore:rules,firestore:indexes"
   },
