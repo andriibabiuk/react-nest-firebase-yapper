@@ -2,16 +2,12 @@ import { UploadIcon } from 'lucide-react'
 import { type ChangeEvent, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
-import {
-  AVATAR_UPLOAD_CANCELED_MESSAGE,
-  avatarRemoveErrorMessage,
-  avatarUploadErrorMessage,
-  isAvatarUploadCanceled,
-} from '@/features/avatars/avatar-errors'
+import { avatarRemoveErrorMessage, avatarUploadErrorMessage } from '@/features/avatars/avatar-errors'
 import { AVATAR_FILE_ACCEPT } from '@/features/avatars/avatar-policy'
 import type { AvatarUploadStatus } from '@/features/avatars/avatar-upload'
 import { UserAvatar } from '@/features/avatars/components/user-avatar'
 import { useAvatarUpload } from '@/features/avatars/use-avatar-upload'
+import { isUploadCanceled, UPLOAD_CANCELED_MESSAGE } from '@/features/uploads/upload-errors'
 import { type Me, useUpdateMe } from '@/features/me/me-query'
 
 function uploadStatusText(status: AvatarUploadStatus): string {
@@ -60,12 +56,12 @@ export function AvatarField({ me }: AvatarFieldProps) {
         ? 'Photo updated.'
         : remove.isSuccess
           ? 'Photo removed.'
-          : upload.isError && isAvatarUploadCanceled(upload.error)
-            ? AVATAR_UPLOAD_CANCELED_MESSAGE
+          : upload.isError && isUploadCanceled(upload.error)
+            ? UPLOAD_CANCELED_MESSAGE
             : null
 
   const errorText =
-    upload.isError && !isAvatarUploadCanceled(upload.error)
+    upload.isError && !isUploadCanceled(upload.error)
       ? avatarUploadErrorMessage(upload.error)
       : remove.isError
         ? avatarRemoveErrorMessage(remove.error)

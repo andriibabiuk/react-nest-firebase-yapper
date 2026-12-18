@@ -1,7 +1,7 @@
 import { type Me, updateMe } from '@/features/me/me-query'
-import { prepareAvatarImage } from './avatar-image'
-import { avatarStoragePath } from './avatar-policy'
-import { deleteAvatarFile, uploadAvatarFile } from './avatar-storage'
+import { prepareImage } from '@/features/uploads/prepare-image'
+import { deleteStorageFileQuietly, uploadStorageFile } from '@/features/uploads/storage-upload'
+import { AVATAR_POLICY, avatarStoragePath } from './avatar-policy'
 
 export type AvatarUploadStatus = { phase: 'preparing' } | { phase: 'uploading'; progress: number } | { phase: 'saving' }
 
@@ -14,10 +14,10 @@ type UploadAvatarOptions = {
 
 export async function uploadAvatar({ uid, file, signal, onStatus }: UploadAvatarOptions): Promise<Me> {
   onStatus({ phase: 'preparing' })
-  const image = await prepareAvatarImage(file)
+  const image = await prepareImage(file, AVATAR_POLICY)
   const path = avatarStoragePath(uid)
   onStatus({ phase: 'uploading', progress: 0 })
-  await uploadAvatarFile(path, image, {
+  await uploadStorageFile(path, image, {
     signal,
     onProgress: (progress) => {
       onStatus({ phase: 'uploading', progress })
@@ -27,7 +27,7 @@ export async function uploadAvatar({ uid, file, signal, onStatus }: UploadAvatar
   try {
     return await updateMe({ photoPath: path })
   } catch (error) {
-    await deleteAvatarFile(path)
+    await deleteStorageFileQuietly(path)
     throw error
   }
 }

@@ -1,18 +1,18 @@
 import { deleteObject, ref, uploadBytesResumable } from 'firebase/storage'
 import { storage } from '@/lib/firebase'
 
-type UploadAvatarFileOptions = {
+type UploadStorageFileOptions = {
   signal: AbortSignal
   onProgress: (progress: number) => void
 }
 
-export async function uploadAvatarFile(
+export async function uploadStorageFile(
   path: string,
-  image: Blob,
-  { signal, onProgress }: UploadAvatarFileOptions,
+  file: Blob,
+  { signal, onProgress }: UploadStorageFileOptions,
 ): Promise<void> {
   signal.throwIfAborted()
-  const task = uploadBytesResumable(ref(storage, path), image, { contentType: image.type })
+  const task = uploadBytesResumable(ref(storage, path), file, { contentType: file.type })
   const handleAbort = () => {
     task.cancel()
   }
@@ -33,7 +33,7 @@ export async function uploadAvatarFile(
   }
 }
 
-export async function deleteAvatarFile(path: string): Promise<void> {
+export async function deleteStorageFileQuietly(path: string): Promise<void> {
   try {
     await deleteObject(ref(storage, path))
   } catch {
