@@ -1,12 +1,15 @@
 import { MessageCircleIcon, ThumbsDownIcon, ThumbsUpIcon } from 'lucide-react'
 import { Link } from 'react-router'
+import { useAuth } from '@/features/auth/auth-context'
 import { UserAvatar } from '@/features/avatars/components/user-avatar'
 import { userFullName } from '@/features/users/user-display'
 import { useNow } from '@/hooks/use-now'
 import { postPath, userPath } from '@/lib/paths'
 import { fullDateLabel, relativeTimeLabel } from '@/lib/relative-time'
 import { cn } from '@/lib/utils'
+import type { DeletedPost } from '../delete-post-mutation'
 import type { Post } from '../post-query'
+import { PostActionsMenu } from './post-actions-menu'
 import { PostImage } from './post-image'
 
 const CARD_CLASS_NAME = 'flex flex-col gap-4 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10'
@@ -68,11 +71,14 @@ type PostCardProps = {
   post: Post
   titleAs?: 'h1' | 'h2' | 'h3'
   linkTitle?: boolean
+  onDeleted?: (post: DeletedPost) => void
 }
 
-export function PostCard({ post, titleAs: Title = 'h2', linkTitle = false }: PostCardProps) {
+export function PostCard({ post, titleAs: Title = 'h2', linkTitle = false, onDeleted }: PostCardProps) {
+  const { user } = useAuth()
   const { author } = post
   const authorPath = userPath(author.uid)
+  const isAuthor = user?.uid === author.uid
 
   return (
     <article className={CARD_CLASS_NAME}>
@@ -86,12 +92,13 @@ export function PostCard({ post, titleAs: Title = 'h2', linkTitle = false }: Pos
             size="lg"
           />
         </Link>
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-1 flex-col">
           <Link to={authorPath} className="truncate text-sm leading-5 font-medium hover:underline">
             {userFullName(author)}
           </Link>
           <PostTime createdAt={post.createdAt} updatedAt={post.updatedAt} />
         </div>
+        {isAuthor && <PostActionsMenu post={post} onDeleted={onDeleted} />}
       </header>
       <Title className="font-heading text-lg leading-7 font-semibold wrap-anywhere">
         {linkTitle ? (

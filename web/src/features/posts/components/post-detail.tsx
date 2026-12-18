@@ -1,7 +1,10 @@
+import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { apiErrorMessage } from '@/lib/api'
+import { userPath } from '@/lib/paths'
+import type { DeletedPost } from '../delete-post-mutation'
 import { isPostNotFoundError, usePost } from '../post-query'
 import { PostBackButton } from './post-back-button'
 import { PostCard, PostCardSkeleton } from './post-card'
@@ -17,7 +20,10 @@ export function PostDetail({ postId }: PostDetailProps) {
 
   useDocumentTitle(post.data ? post.data.title : notFound ? 'Post not found' : null)
 
+  const navigate = useNavigate()
+
   const handleRetry = () => void post.refetch()
+  const handleDeleted = ({ author }: DeletedPost) => void navigate(userPath(author.uid), { replace: true })
 
   return (
     <div className="flex flex-col gap-4">
@@ -25,7 +31,7 @@ export function PostDetail({ postId }: PostDetailProps) {
       {notFound ? (
         <PostNotFound />
       ) : post.data ? (
-        <PostCard post={post.data} titleAs="h1" />
+        <PostCard post={post.data} titleAs="h1" onDeleted={handleDeleted} />
       ) : post.isError ? (
         <div className="flex flex-col items-start gap-3 py-6">
           <FieldError>{apiErrorMessage(post.error, 'Could not load this post. Please try again.')}</FieldError>
