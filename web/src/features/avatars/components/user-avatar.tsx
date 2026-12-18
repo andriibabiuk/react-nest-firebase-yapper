@@ -1,7 +1,7 @@
 import { UserIcon } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { useAvatarUrl } from '../avatar-url-query'
+import { useStorageUrl } from '@/features/storage/storage-url-query'
 
 const firstLetter = (value: string) => Array.from(value.trim())[0] ?? ''
 
@@ -19,7 +19,7 @@ type UserAvatarProps = {
 }
 
 export function UserAvatar({ photoPath, providerPhotoUrl, firstName, lastName, size, className }: UserAvatarProps) {
-  const uploaded = useAvatarUrl(photoPath)
+  const uploaded = useStorageUrl(photoPath)
   const src = photoPath === null || uploaded.isError ? providerPhotoUrl : uploaded.data
   const letters = initials(firstName, lastName)
 

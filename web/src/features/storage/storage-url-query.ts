@@ -15,13 +15,13 @@ function shouldRetry(failureCount: number, error: unknown): boolean {
   return failureCount < MAX_RETRIES
 }
 
-export function avatarUrlQueryKey(path: string | null) {
-  return ['avatar-url', path] as const
+export function storageUrlQueryKey(path: string | null) {
+  return ['storage-url', path] as const
 }
 
-export function useAvatarUrl(path: string | null) {
+export function useStorageUrl(path: string | null) {
   return useQuery({
-    queryKey: avatarUrlQueryKey(path),
+    queryKey: storageUrlQueryKey(path),
     queryFn: path === null ? skipToken : () => getDownloadURL(ref(storage, path)),
     staleTime: Infinity,
     gcTime: Infinity,
