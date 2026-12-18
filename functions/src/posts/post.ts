@@ -36,4 +36,8 @@ export interface NewPost {
   text: string
 }
 
+export type PostChanges = Partial<NewPost>
+
+export type PostMutationResult<T> = { status: 'ok'; value: T } | { status: 'not-found' } | { status: 'forbidden' }
+
 export type PostResponse = Omit<PostRecord, 'authorId' | 'hotScore'> & { author: AuthorProfile }

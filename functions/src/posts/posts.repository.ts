@@ -8,7 +8,7 @@ import {
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
 import { EMPTY_POST_COUNTS, hotScore } from './hot-score.js'
-import { type NewPost, type PostDocument, type PostRecord } from './post.js'
+import { type NewPost, type PostChanges, type PostDocument, type PostMutationResult, type PostRecord } from './post.js'
 
 const POSTS_COLLECTION = 'posts'
 const MILLISECONDS_PER_SECOND = 1000
@@ -74,5 +74,48 @@ export class PostsRepository {
       throw new Error(`Post ${ref.id} is missing`)
     }
     return created
+  }
+
+  async update(id: string, authorId: string, changes: PostChanges): Promise<PostMutationResult<PostRecord>> {
+    if (!isValidDocumentId(id)) {
+      return { status: 'not-found' }
+    }
+    const ref = this.doc(id)
+    const outcome = await this.firestore.runTransaction(async (transaction) => {
+      const current = (await transaction.get(ref)).data()
+      if (!current) {
+        return 'not-found' as const
+      }
+      if (current.authorId !== authorId) {
+        return 'forbidden' as const
+      }
+      transaction.update(this.collection().doc(id), {
+        ...(changes.title !== undefined && { title: changes.title }),
+        ...(changes.text !== undefined && { text: changes.text }),
+        updatedAt: FieldValue.serverTimestamp(),
+      })
+      return 'ok' as const
+    })
+    if (outcome !== 'ok') {
+      return { status: outcome }
+    }
+    const updated = await this.findById(id)
+    return updated ? { status: 'ok', value: updated } : { status: 'not-found' }
+  }
+
+  async delete(id: string, authorId: string): Promise<PostMutationResult<void>> {
+    if (!isValidDocumentId(id)) {
+      return { status: 'not-found' }
+    }
+    const ref = this.collection().doc(id)
+    const snapshot = await ref.get()
+    if (!snapshot.exists) {
+      return { status: 'not-found' }
+    }
+    if (snapshot.get('authorId') !== authorId) {
+      return { status: 'forbidden' }
+    }
+    await this.firestore.recursiveDelete(ref)
+    return { status: 'ok', value: undefined }
   }
 }

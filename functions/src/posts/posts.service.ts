@@ -2,10 +2,22 @@ import { Injectable } from '@nestjs/common'
 import { type AuthUser } from '../auth/auth-user.js'
 import { missingAuthorProfile, toAuthorProfile } from '../users/user-profile.mapper.js'
 import { UsersService } from '../users/users.service.js'
-import { type NewPost, type PostRecord, type PostResponse } from './post.js'
+import { type NewPost, type PostChanges, type PostMutationResult, type PostRecord, type PostResponse } from './post.js'
 import { toPostResponse } from './post.mapper.js'
+import { PostForbiddenException } from './post-forbidden.exception.js'
 import { PostNotFoundException } from './post-not-found.exception.js'
 import { PostsRepository } from './posts.repository.js'
+
+function unwrap<T>(result: PostMutationResult<T>): T {
+  switch (result.status) {
+    case 'ok':
+      return result.value
+    case 'not-found':
+      throw new PostNotFoundException()
+    case 'forbidden':
+      throw new PostForbiddenException()
+  }
+}
 
 @Injectable()
 export class PostsService {
@@ -27,6 +39,16 @@ export class PostsService {
     }
     const [response] = await this.withAuthors([post])
     return response
+  }
+
+  async updatePost(user: AuthUser, id: string, changes: PostChanges): Promise<PostResponse> {
+    const post = unwrap(await this.postsRepository.update(id, user.uid, changes))
+    const [response] = await this.withAuthors([post])
+    return response
+  }
+
+  async deletePost(user: AuthUser, id: string): Promise<void> {
+    unwrap(await this.postsRepository.delete(id, user.uid))
   }
 
   private async withAuthors(posts: PostRecord[]): Promise<PostResponse[]> {
