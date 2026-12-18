@@ -5,8 +5,13 @@ export const paths = {
   forgotPassword: '/forgot-password',
   settings: '/settings',
   user: '/users/:id',
+  post: '/posts/:id',
 } as const
 
 export function userPath(id: string): string {
   return `/users/${encodeURIComponent(id)}`
+}
+
+export function postPath(id: string): string {
+  return `/posts/${encodeURIComponent(id)}`
 }

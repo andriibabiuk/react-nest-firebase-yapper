@@ -1,0 +1,34 @@
+import { Button } from '@/components/ui/button'
+import { FieldError } from '@/components/ui/field'
+import { useDocumentTitle } from '@/hooks/use-document-title'
+import { apiErrorMessage } from '@/lib/api'
+import { isPostNotFoundError, usePost } from '../post-query'
+import { PostCard, PostCardSkeleton } from './post-card'
+import { PostNotFound } from './post-not-found'
+
+type PostDetailProps = {
+  postId: string
+}
+
+export function PostDetail({ postId }: PostDetailProps) {
+  const post = usePost(postId)
+  const notFound = post.isError && isPostNotFoundError(post.error)
+
+  useDocumentTitle(post.data ? post.data.title : notFound ? 'Post not found' : null)
+
+  const handleRetry = () => void post.refetch()
+
+  if (notFound) return <PostNotFound />
+  if (post.data) return <PostCard post={post.data} titleAs="h1" />
+  if (post.isError) {
+    return (
+      <div className="flex flex-col items-start gap-3 py-6">
+        <FieldError>{apiErrorMessage(post.error, 'Could not load this post. Please try again.')}</FieldError>
+        <Button variant="outline" size="sm" onClick={handleRetry} disabled={post.isFetching}>
+          {post.isFetching ? 'Retrying...' : 'Try again'}
+        </Button>
+      </div>
+    )
+  }
+  return <PostCardSkeleton />
+}

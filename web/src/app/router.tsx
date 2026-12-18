@@ -59,6 +59,12 @@ export const router = createBrowserRouter([
                       Component: async () => (await import('@/pages/user-page')).UserPage,
                     },
                   },
+                  {
+                    path: paths.post,
+                    lazy: {
+                      Component: async () => (await import('@/pages/post-page')).PostPage,
+                    },
+                  },
                   { path: '*', Component: NotFoundPage },
                 ],
               },
