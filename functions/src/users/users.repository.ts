@@ -58,6 +58,15 @@ export class UsersRepository {
     return toProfile(await this.doc(uid).get())
   }
 
+  async findByIds(uids: readonly string[]): Promise<UserProfile[]> {
+    const refs = [...new Set(uids)].filter(isValidDocumentId).map((uid) => this.doc(uid))
+    if (refs.length === 0) {
+      return []
+    }
+    const snapshots = (await this.firestore.getAll(...refs)) as DocumentSnapshot<UserDocument>[]
+    return snapshots.map(toProfile).filter((profile) => profile !== null)
+  }
+
   async createIfAbsent(uid: string, profile: NewUserProfile): Promise<UserProfile> {
     const ref = this.firestore.collection(USERS_COLLECTION).doc(uid)
     try {

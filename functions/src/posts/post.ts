@@ -1,0 +1,39 @@
+import { type Timestamp } from 'firebase-admin/firestore'
+import { type AuthorProfile } from '../users/user-profile.js'
+
+export const POST_TITLE_MAX_LENGTH = 120
+export const POST_TEXT_MAX_LENGTH = 5000
+
+export interface PostCounts {
+  likesCount: number
+  dislikesCount: number
+  commentsCount: number
+}
+
+export interface PostDocument extends PostCounts {
+  authorId: string
+  title: string
+  text: string
+  imagePath: string | null
+  hotScore: number
+  createdAt: Timestamp
+  updatedAt: Timestamp
+}
+
+export interface PostRecord extends PostCounts {
+  id: string
+  authorId: string
+  title: string
+  text: string
+  imagePath: string | null
+  hotScore: number
+  createdAt: string
+  updatedAt: string
+}
+
+export interface NewPost {
+  title: string
+  text: string
+}
+
+export type PostResponse = Omit<PostRecord, 'authorId' | 'hotScore'> & { author: AuthorProfile }

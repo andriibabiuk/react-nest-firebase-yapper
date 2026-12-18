@@ -5,6 +5,7 @@ import { isOwnAvatarPath } from '../avatars/avatar-policy.js'
 import { validationFailed } from '../common/validation-exception.factory.js'
 import {
   NAME_MAX_LENGTH,
+  type AuthorProfile,
   type NewUserProfile,
   type PublicUserProfile,
   type UserProfile,
@@ -12,7 +13,7 @@ import {
   type UserProfileWrite,
 } from './user-profile.js'
 import { toProviderPhotoUrl } from './provider-photo-url.js'
-import { toPublicUserProfile } from './user-profile.mapper.js'
+import { missingAuthorProfile, toAuthorProfile, toPublicUserProfile } from './user-profile.mapper.js'
 import { UserNotFoundException } from './user-not-found.exception.js'
 import { UsersRepository } from './users.repository.js'
 
@@ -69,6 +70,17 @@ export class UsersService {
       throw new UserNotFoundException()
     }
     return toPublicUserProfile(profile)
+  }
+
+  async getAuthorProfiles(uids: readonly string[]): Promise<Map<string, AuthorProfile>> {
+    const profiles = await this.usersRepository.findByIds(uids)
+    const authors = new Map(profiles.map((profile) => [profile.uid, toAuthorProfile(profile)]))
+    for (const uid of uids) {
+      if (!authors.has(uid)) {
+        authors.set(uid, missingAuthorProfile(uid))
+      }
+    }
+    return authors
   }
 
   async updateProfile(user: AuthUser, changes: UserProfileChanges): Promise<UserProfile> {

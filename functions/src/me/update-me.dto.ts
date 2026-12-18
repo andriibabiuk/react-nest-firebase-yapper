@@ -1,11 +1,8 @@
-import { Transform, type TransformFnParams } from 'class-transformer'
+import { Transform } from 'class-transformer'
 import { IsString, Length, Matches, ValidateIf } from 'class-validator'
 import { AVATAR_PATH_PATTERN } from '../avatars/avatar-policy.js'
+import { trimString } from '../common/trim-string.transform.js'
 import { NAME_MAX_LENGTH } from '../users/user-profile.js'
-
-function trimString({ value }: TransformFnParams): unknown {
-  return typeof value === 'string' ? value.trim() : value
-}
 
 function isProvided(_object: object, value: unknown): boolean {
   return value !== undefined

@@ -36,6 +36,8 @@ export interface UserProfileUpdate {
   previousPhotoPath: string | null
 }
 
+export type AuthorProfile = Pick<UserProfile, 'uid' | 'firstName' | 'lastName' | 'photoPath' | 'providerPhotoUrl'>
+
 export type PublicUserProfile = Pick<
   UserProfile,
   'uid' | 'firstName' | 'lastName' | 'photoPath' | 'providerPhotoUrl' | 'createdAt'
