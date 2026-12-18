@@ -1,20 +1,17 @@
-export const AVATAR_CONTENT_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp']
+import { isOwnedUploadPath, type UploadedImagePolicy } from '../uploads/uploaded-image-policy.js'
 
-export const AVATAR_MAX_BYTES = 2 * 1024 * 1024
+const AVATAR_FILE_NAME = '[A-Za-z0-9_-]{1,128}'
+const OWNER_ID_PATTERN = '[^/]+'
 
-export const AVATAR_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
+export const AVATAR_POLICY: UploadedImagePolicy = {
+  pathPrefix: (uid) => `users/${uid}/avatars/`,
+  contentTypes: ['image/jpeg', 'image/png', 'image/webp'],
+  maxBytes: 2 * 1024 * 1024,
+  fileNamePattern: new RegExp(`^${AVATAR_FILE_NAME}$`),
+}
 
-export const AVATAR_PATH_PATTERN = /^users\/[^/]+\/avatars\/[A-Za-z0-9_-]{1,128}$/
+export const AVATAR_PATH_PATTERN = new RegExp(`^${AVATAR_POLICY.pathPrefix(OWNER_ID_PATTERN)}${AVATAR_FILE_NAME}$`)
 
 export function isOwnAvatarPath(uid: string, path: string): boolean {
-  const prefix = `users/${uid}/avatars/`
-  return path.startsWith(prefix) && AVATAR_ID_PATTERN.test(path.slice(prefix.length))
-}
-
-export function isAllowedAvatarContentType(contentType: string | undefined): boolean {
-  return contentType !== undefined && AVATAR_CONTENT_TYPES.includes(contentType)
-}
-
-export function isAllowedAvatarSize(size: number): boolean {
-  return Number.isFinite(size) && size > 0 && size < AVATAR_MAX_BYTES
+  return isOwnedUploadPath(AVATAR_POLICY, uid, path)
 }
