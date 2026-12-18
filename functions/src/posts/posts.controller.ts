@@ -15,7 +15,7 @@ export class PostsController {
   @Post()
   @RequireVerifiedEmail()
   createPost(@CurrentUser() user: AuthUser, @Body() body: CreatePostDto): Promise<PostResponse> {
-    return this.postsService.createPost(user, { title: body.title, text: body.text })
+    return this.postsService.createPost(user, { title: body.title, text: body.text, imagePath: body.imagePath ?? null })
   }
 
   @Get(':id')
@@ -28,9 +28,9 @@ export class PostsController {
   updatePost(
     @CurrentUser() user: AuthUser,
     @Param('id') id: string,
-    @Body(new RequireAnyFieldPipe<UpdatePostDto>(['title', 'text'])) body: UpdatePostDto,
+    @Body(new RequireAnyFieldPipe<UpdatePostDto>(['title', 'text', 'imagePath'])) body: UpdatePostDto,
   ): Promise<PostResponse> {
-    return this.postsService.updatePost(user, id, { title: body.title, text: body.text })
+    return this.postsService.updatePost(user, id, { title: body.title, text: body.text, imagePath: body.imagePath })
   }
 
   @Delete(':id')

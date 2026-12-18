@@ -5,19 +5,35 @@ import {
   FieldValue,
   Firestore,
   type FirestoreDataConverter,
+  GrpcStatus,
   type QueryDocumentSnapshot,
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
 import { EMPTY_POST_COUNTS, hotScore } from './hot-score.js'
 import { type PostCursor } from './post-cursor.js'
-import { type NewPost, type PostChanges, type PostDocument, type PostMutationResult, type PostRecord } from './post.js'
+import {
+  type DeletedPost,
+  type NewPost,
+  type PostChanges,
+  type PostDocument,
+  type PostMutationResult,
+  type PostRecord,
+  type PostUpdate,
+} from './post.js'
 
 const POSTS_COLLECTION = 'posts'
 const MILLISECONDS_PER_SECOND = 1000
+const MAX_DELETE_ATTEMPTS = 5
 
 export interface PostsSlice {
   posts: PostRecord[]
   nextCursor: PostCursor | null
+}
+
+function isFailedPrecondition(error: unknown): boolean {
+  return (
+    typeof error === 'object' && error !== null && (error as { code?: unknown }).code === GrpcStatus.FAILED_PRECONDITION
+  )
 }
 
 const postConverter: FirestoreDataConverter<PostDocument> = {
@@ -88,7 +104,7 @@ export class PostsRepository {
       authorId,
       title: post.title,
       text: post.text,
-      imagePath: null,
+      imagePath: post.imagePath,
       ...EMPTY_POST_COUNTS,
       hotScore: hotScore(EMPTY_POST_COUNTS, Date.now() / MILLISECONDS_PER_SECOND),
       createdAt: FieldValue.serverTimestamp(),
@@ -101,7 +117,7 @@ export class PostsRepository {
     return created
   }
 
-  async update(id: string, authorId: string, changes: PostChanges): Promise<PostMutationResult<PostRecord>> {
+  async update(id: string, authorId: string, changes: PostChanges): Promise<PostMutationResult<PostUpdate>> {
     if (!isValidDocumentId(id)) {
       return { status: 'not-found' }
     }
@@ -109,38 +125,54 @@ export class PostsRepository {
     const outcome = await this.firestore.runTransaction(async (transaction) => {
       const current = (await transaction.get(ref)).data()
       if (!current) {
-        return 'not-found' as const
+        return { status: 'not-found' as const }
       }
       if (current.authorId !== authorId) {
-        return 'forbidden' as const
+        return { status: 'forbidden' as const }
       }
       transaction.update(this.collection().doc(id), {
         ...(changes.title !== undefined && { title: changes.title }),
         ...(changes.text !== undefined && { text: changes.text }),
+        ...(changes.imagePath !== undefined && { imagePath: changes.imagePath }),
         updatedAt: FieldValue.serverTimestamp(),
       })
-      return 'ok' as const
+      return { status: 'ok' as const, previousImagePath: current.imagePath }
     })
-    if (outcome !== 'ok') {
-      return { status: outcome }
+    if (outcome.status !== 'ok') {
+      return outcome
     }
     const updated = await this.findById(id)
-    return updated ? { status: 'ok', value: updated } : { status: 'not-found' }
+    return updated
+      ? { status: 'ok', value: { post: updated, previousImagePath: outcome.previousImagePath } }
+      : { status: 'not-found' }
   }
 
-  async delete(id: string, authorId: string): Promise<PostMutationResult<void>> {
+  async delete(id: string, authorId: string): Promise<PostMutationResult<DeletedPost>> {
     if (!isValidDocumentId(id)) {
       return { status: 'not-found' }
     }
-    const ref = this.collection().doc(id)
-    const snapshot = await ref.get()
-    if (!snapshot.exists) {
-      return { status: 'not-found' }
+    const ref = this.doc(id)
+    for (let attempt = 1; attempt <= MAX_DELETE_ATTEMPTS; attempt++) {
+      const snapshot = await ref.get()
+      const current = snapshot.data()
+      if (!current || !snapshot.updateTime) {
+        return { status: 'not-found' }
+      }
+      if (current.authorId !== authorId) {
+        return { status: 'forbidden' }
+      }
+      for (const subcollection of await ref.listCollections()) {
+        await this.firestore.recursiveDelete(subcollection)
+      }
+      try {
+        await ref.delete({ lastUpdateTime: snapshot.updateTime })
+        return { status: 'ok', value: { imagePath: current.imagePath } }
+      } catch (error) {
+        if (!isFailedPrecondition(error)) {
+          throw error
+        }
+      }
     }
-    if (snapshot.get('authorId') !== authorId) {
-      return { status: 'forbidden' }
-    }
-    await this.firestore.recursiveDelete(ref)
-    return { status: 'ok', value: undefined }
+    throw new Error(`Post ${id} kept changing while being deleted`)
   }
 }

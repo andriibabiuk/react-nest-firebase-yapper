@@ -2,10 +2,12 @@ import { Injectable } from '@nestjs/common'
 import { type AuthUser } from '../auth/auth-user.js'
 import { type Page } from '../common/page.js'
 import { validationFailed } from '../common/validation-exception.factory.js'
+import { UploadedImageService } from '../uploads/uploaded-image.service.js'
 import { missingAuthorProfile, toAuthorProfile } from '../users/user-profile.mapper.js'
 import { UsersService } from '../users/users.service.js'
 import { type NewPost, type PostChanges, type PostMutationResult, type PostRecord, type PostResponse } from './post.js'
 import { decodePostCursor, encodePostCursor } from './post-cursor.js'
+import { POST_IMAGE_POLICY, POST_IMAGE_PROBLEM_MESSAGES, isOwnPostImagePath } from './post-image-policy.js'
 import { toPostResponse } from './post.mapper.js'
 import { PostForbiddenException } from './post-forbidden.exception.js'
 import { PostNotFoundException } from './post-not-found.exception.js'
@@ -27,9 +29,11 @@ export class PostsService {
   constructor(
     private readonly postsRepository: PostsRepository,
     private readonly usersService: UsersService,
+    private readonly uploadedImages: UploadedImageService,
   ) {}
 
   async createPost(user: AuthUser, input: NewPost): Promise<PostResponse> {
+    await this.assertUsableImage(user.uid, input.imagePath)
     const author = await this.usersService.getOwnProfile(user)
     const post = await this.postsRepository.create(user.uid, input)
     return toPostResponse(post, toAuthorProfile(author))
@@ -62,13 +66,34 @@ export class PostsService {
   }
 
   async updatePost(user: AuthUser, id: string, changes: PostChanges): Promise<PostResponse> {
-    const post = unwrap(await this.postsRepository.update(id, user.uid, changes))
+    await this.assertUsableImage(user.uid, changes.imagePath)
+    const { post, previousImagePath } = unwrap(await this.postsRepository.update(id, user.uid, changes))
+    if (changes.imagePath !== undefined && previousImagePath !== changes.imagePath) {
+      await this.deleteImageQuietly(user.uid, previousImagePath)
+    }
     const [response] = await this.withAuthors([post])
     return response
   }
 
   async deletePost(user: AuthUser, id: string): Promise<void> {
-    unwrap(await this.postsRepository.delete(id, user.uid))
+    const deleted = unwrap(await this.postsRepository.delete(id, user.uid))
+    await this.deleteImageQuietly(user.uid, deleted.imagePath)
+  }
+
+  private async assertUsableImage(uid: string, imagePath: string | null | undefined): Promise<void> {
+    if (typeof imagePath !== 'string') {
+      return
+    }
+    const problem = await this.uploadedImages.findProblem(POST_IMAGE_POLICY, uid, imagePath)
+    if (problem !== null) {
+      throw validationFailed([{ field: 'imagePath', constraints: [POST_IMAGE_PROBLEM_MESSAGES[problem]] }])
+    }
+  }
+
+  private async deleteImageQuietly(uid: string, imagePath: string | null): Promise<void> {
+    if (imagePath !== null && isOwnPostImagePath(uid, imagePath)) {
+      await this.uploadedImages.deleteQuietly(imagePath)
+    }
   }
 
   private async withAuthors(posts: PostRecord[]): Promise<PostResponse[]> {

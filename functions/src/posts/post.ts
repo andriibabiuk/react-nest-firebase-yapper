@@ -34,9 +34,19 @@ export interface PostRecord extends PostCounts {
 export interface NewPost {
   title: string
   text: string
+  imagePath: string | null
 }
 
 export type PostChanges = Partial<NewPost>
+
+export interface PostUpdate {
+  post: PostRecord
+  previousImagePath: string | null
+}
+
+export interface DeletedPost {
+  imagePath: string | null
+}
 
 export type PostMutationResult<T> = { status: 'ok'; value: T } | { status: 'not-found' } | { status: 'forbidden' }
 
