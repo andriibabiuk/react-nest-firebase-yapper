@@ -96,6 +96,26 @@ const POSTS = [
   },
 ]
 
+const SHORT_POST_TOPICS = [
+  ['Rainy Monday', 'Perfect weather for staying in with a book.'],
+  ['New plant', 'Bought a fern. Giving it a week before I name it.'],
+  ['Lunch break', 'Found a bench in the sun. Small wins.'],
+  ['Playlist', 'Looking for focus music without lyrics. Ideas?'],
+  ['Bike ride', 'Twenty kilometres along the river this morning.'],
+  ['Bread attempt', 'Third sourdough loaf. Finally edible.'],
+  ['Museum visit', 'The new photography wing is worth the trip.'],
+  ['Late night', 'Should be asleep. Reading about octopuses instead.'],
+  ['Farmers market', 'Strawberries are back. That is the whole post.'],
+  ['Puzzle done', 'A thousand pieces, two weekends, one missing piece.'],
+]
+const MAYA_SHORT_POST_COUNT = 25
+const PARALLEL_REQUESTS = 5
+
+const SHORT_POSTS = Array.from({ length: MAYA_SHORT_POST_COUNT }, (_, index) => {
+  const [title, text] = SHORT_POST_TOPICS[index % SHORT_POST_TOPICS.length]
+  return { author: 'maya', title: `${title} #${index + 1}`, text }
+})
+
 class SeedError extends Error {}
 
 async function call(url, init = {}) {
@@ -256,15 +276,19 @@ async function listPostIds(user) {
   return ids
 }
 
+async function inBatches(items, task) {
+  for (let start = 0; start < items.length; start += PARALLEL_REQUESTS) {
+    await Promise.all(items.slice(start, start + PARALLEL_REQUESTS).map(task))
+  }
+}
+
 async function resetUser(user, profile) {
   await updateProfile(user, { firstName: profile.firstName, lastName: profile.lastName, photoPath: null })
-  for (const id of await listPostIds(user)) {
-    await call(`${API}/posts/${id}`, { method: 'DELETE', headers: bearer(user) })
-  }
+  await inBatches(await listPostIds(user), (id) =>
+    call(`${API}/posts/${id}`, { method: 'DELETE', headers: bearer(user) }),
+  )
   const files = [...(await listFiles(`posts/${user.uid}/`)), ...(await listFiles(`users/${user.uid}/avatars/`))]
-  for (const path of files) {
-    await deleteFile(path)
-  }
+  await inBatches(files, deleteFile)
 }
 
 async function seedPost(user, spec, run, index) {
@@ -298,6 +322,8 @@ async function seed() {
     users[key] = user
   }
 
+  await inBatches(SHORT_POSTS, (spec) => seedPost(users[spec.author], spec, run, null))
+
   const links = {}
   for (const [index, spec] of POSTS.entries()) {
     const post = await seedPost(users[spec.author], spec, run, index)
@@ -306,7 +332,7 @@ async function seed() {
     }
   }
 
-  console.log(`Seeded ${Object.keys(USERS).length} users and ${POSTS.length} posts.`)
+  console.log(`Seeded ${Object.keys(USERS).length} users and ${SHORT_POSTS.length + POSTS.length} posts.`)
   console.log('')
   console.log(`Users (password for all: ${PASSWORD}):`)
   for (const [key, profile] of Object.entries(USERS)) {
