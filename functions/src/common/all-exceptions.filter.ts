@@ -1,5 +1,6 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common'
 import { type HttpAdapterHost } from '@nestjs/core'
+import { GrpcStatus } from 'firebase-admin/firestore'
 import { type ApiError, type ApiErrorBody } from './api-response.js'
 
 const STATUS_CODES: Partial<Record<number, string>> = {
@@ -18,9 +19,15 @@ const STATUS_CODES: Partial<Record<number, string>> = {
 }
 
 const INTERNAL_MESSAGE = 'Internal server error'
+const BUSY_MESSAGE = 'The server is busy. Please try again.'
+const BUSY_RETRY_AFTER_SECONDS = '1'
 
 function codeForStatus(status: number): string {
   return STATUS_CODES[status] ?? (status >= 500 ? 'INTERNAL' : 'ERROR')
+}
+
+function isAbortedError(exception: unknown): exception is Error {
+  return exception instanceof Error && (exception as { code?: unknown }).code === GrpcStatus.ABORTED
 }
 
 function isApiErrorBody(value: unknown): value is ApiErrorBody {
@@ -59,6 +66,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const { httpAdapter } = this.httpAdapterHost
     const ctx = host.switchToHttp()
+
+    if (isAbortedError(exception)) {
+      this.logger.warn(`Firestore transaction aborted: ${exception.message}`)
+      httpAdapter.setHeader(ctx.getResponse(), 'Retry-After', BUSY_RETRY_AFTER_SECONDS)
+      const body: ApiError = { error: { code: 'UNAVAILABLE', message: BUSY_MESSAGE } }
+      httpAdapter.reply(ctx.getResponse(), body, HttpStatus.SERVICE_UNAVAILABLE)
+      return
+    }
 
     let status: number
     let error: ApiErrorBody
