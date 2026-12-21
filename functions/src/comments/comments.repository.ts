@@ -17,8 +17,10 @@ import { POSTS_COLLECTION, postConverter } from '../posts/posts.repository.js'
 import { type CommentDocument, type CommentResult, type CommentRecord, type CommentsSlice } from './comment.js'
 
 const COMMENTS_COLLECTION = 'comments'
+const MAX_TRANSACTION_WRITES = 500
+const MAX_DELETABLE_REPLIES = MAX_TRANSACTION_WRITES - 2
 
-type OwnCommentCheck = CommentResult<{ post: PostDocument }>
+type OwnCommentCheck = CommentResult<{ post: PostDocument; comment: CommentDocument }>
 
 const commentConverter: FirestoreDataConverter<CommentDocument> = {
   toFirestore: (comment) => comment,
@@ -80,7 +82,7 @@ export class CommentsRepository {
     if (comment.authorId !== authorId) {
       return { status: 'forbidden' }
     }
-    return { status: 'ok', value: { post } }
+    return { status: 'ok', value: { post, comment } }
   }
 
   async postExists(postId: string): Promise<boolean> {
@@ -254,11 +256,33 @@ export class CommentsRepository {
       if (check.status !== 'ok') {
         return check
       }
-      const { post } = check.value
+      const { post, comment } = check.value
+      let removed = 1
+      if (comment.parentId === null) {
+        const replies = await transaction.get(
+          this.comments(postId)
+            .where('parentId', '==', commentId)
+            .select()
+            .limit(MAX_DELETABLE_REPLIES + 1),
+        )
+        if (replies.size > MAX_DELETABLE_REPLIES) {
+          return { status: 'thread-too-large', maxReplies: MAX_DELETABLE_REPLIES }
+        }
+        for (const reply of replies.docs) {
+          transaction.delete(reply.ref)
+        }
+        removed += replies.size
+      } else {
+        const threadRef = this.commentRef(postId, comment.parentId)
+        const thread = (await transaction.get(threadRef)).data()
+        if (thread) {
+          transaction.update(threadRef, { repliesCount: Math.max(thread.repliesCount - 1, 0) })
+        }
+      }
       const counts: PostCounts = {
         likesCount: post.likesCount,
         dislikesCount: post.dislikesCount,
-        commentsCount: Math.max(post.commentsCount - 1, 0),
+        commentsCount: Math.max(post.commentsCount - removed, 0),
       }
       transaction.delete(this.comments(postId).doc(commentId))
       transaction.update(this.firestore.collection(POSTS_COLLECTION).doc(postId), {

@@ -30,6 +30,10 @@ export interface CommentsSlice {
 }
 
 export type CommentResult<T> =
-  { status: 'ok'; value: T } | { status: 'post-not-found' } | { status: 'comment-not-found' } | { status: 'forbidden' }
+  | { status: 'ok'; value: T }
+  | { status: 'post-not-found' }
+  | { status: 'comment-not-found' }
+  | { status: 'forbidden' }
+  | { status: 'thread-too-large'; maxReplies: number }
 
 export type CommentResponse = Omit<CommentRecord, 'authorId'> & { author: AuthorProfile }

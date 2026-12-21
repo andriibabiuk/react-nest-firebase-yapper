@@ -9,6 +9,7 @@ import { UsersService } from '../users/users.service.js'
 import { type CommentRecord, type CommentResponse, type CommentResult, type CommentsSlice } from './comment.js'
 import { CommentForbiddenException } from './comment-forbidden.exception.js'
 import { CommentNotFoundException } from './comment-not-found.exception.js'
+import { CommentThreadTooLargeException } from './comment-thread-too-large.exception.js'
 import { toCommentResponse } from './comment.mapper.js'
 import { CommentsRepository } from './comments.repository.js'
 
@@ -22,6 +23,8 @@ function unwrap<T>(result: CommentResult<T>): T {
       throw new CommentNotFoundException()
     case 'forbidden':
       throw new CommentForbiddenException()
+    case 'thread-too-large':
+      throw new CommentThreadTooLargeException(result.maxReplies)
   }
 }
 
