@@ -1,4 +1,3 @@
-import { MessageCircleIcon, ThumbsDownIcon, ThumbsUpIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth/auth-context'
 import { UserAvatar } from '@/features/avatars/components/user-avatar'
@@ -11,16 +10,9 @@ import type { DeletedPost } from '../delete-post-mutation'
 import type { Post } from '../post-query'
 import { PostActionsMenu } from './post-actions-menu'
 import { PostImage } from './post-image'
+import { PostStats } from './post-stats'
 
 const CARD_CLASS_NAME = 'flex flex-col gap-4 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10'
-
-const countFormat = new Intl.NumberFormat(undefined, { notation: 'compact' })
-
-const STATS = [
-  { key: 'likesCount', singular: 'like', plural: 'likes', Icon: ThumbsUpIcon },
-  { key: 'dislikesCount', singular: 'dislike', plural: 'dislikes', Icon: ThumbsDownIcon },
-  { key: 'commentsCount', singular: 'comment', plural: 'comments', Icon: MessageCircleIcon },
-] as const
 
 type PostTimeProps = {
   createdAt: string
@@ -46,24 +38,6 @@ function PostTime({ createdAt, updatedAt }: PostTimeProps) {
         </>
       )}
     </p>
-  )
-}
-
-function PostStats({ post }: { post: Post }) {
-  return (
-    <ul aria-label="Post stats" className="flex h-5 items-center gap-5 text-sm text-muted-foreground">
-      {STATS.map(({ key, singular, plural, Icon }) => {
-        const count = post[key]
-        const label = `${String(count)} ${count === 1 ? singular : plural}`
-        return (
-          <li key={key} title={label} className="flex items-center gap-1.5">
-            <Icon aria-hidden className="size-4" />
-            <span aria-hidden>{countFormat.format(count)}</span>
-            <span className="sr-only">{label}</span>
-          </li>
-        )
-      })}
-    </ul>
   )
 }
 
@@ -140,7 +114,7 @@ export function PostCardSkeleton() {
           </div>
         ))}
       </div>
-      <div className="flex h-5 items-center gap-5">
+      <div className="flex h-7 items-center gap-5">
         {[0, 1, 2].map((index) => (
           <div key={index} className="h-4 w-10 animate-pulse rounded bg-muted" />
         ))}

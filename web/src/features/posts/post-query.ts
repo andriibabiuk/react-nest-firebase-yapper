@@ -4,6 +4,8 @@ import { ApiError, api } from '@/lib/api'
 
 export type PostAuthor = Pick<PublicUser, 'uid' | 'firstName' | 'lastName' | 'photoPath' | 'providerPhotoUrl'>
 
+export type ReactionType = 'like' | 'dislike'
+
 export type Post = {
   id: string
   author: PostAuthor
@@ -15,16 +17,21 @@ export type Post = {
   commentsCount: number
   createdAt: string
   updatedAt: string
+  myReaction: ReactionType | null
 }
 
 export function postQueryKey(id: string) {
   return ['posts', id] as const
 }
 
+export function fetchPost(id: string, signal?: AbortSignal): Promise<Post> {
+  return api.get<Post>(`/posts/${encodeURIComponent(id)}`, { signal })
+}
+
 export function usePost(id: string) {
   return useQuery({
     queryKey: postQueryKey(id),
-    queryFn: ({ signal }) => api.get<Post>(`/posts/${encodeURIComponent(id)}`, { signal }),
+    queryFn: ({ signal }) => fetchPost(id, signal),
   })
 }
 
