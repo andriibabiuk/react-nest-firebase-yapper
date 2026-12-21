@@ -2,6 +2,8 @@ import { type PostCounts } from './post.js'
 
 const SCORE_SECONDS_PER_ORDER = 45000
 
+export const MILLISECONDS_PER_SECOND = 1000
+
 export const EMPTY_POST_COUNTS: PostCounts = { likesCount: 0, dislikesCount: 0, commentsCount: 0 }
 
 export function hotScore(counts: PostCounts, createdAtSeconds: number): number {

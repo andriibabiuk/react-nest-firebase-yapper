@@ -9,6 +9,8 @@ import { type NewPost, type PostChanges, type PostMutationResult, type PostRecor
 import { decodePostCursor, encodePostCursor } from './post-cursor.js'
 import { POST_IMAGE_POLICY, POST_IMAGE_PROBLEM_MESSAGES, isOwnPostImagePath } from './post-image-policy.js'
 import { toPostResponse } from './post.mapper.js'
+import { type ReactionType } from './post-reaction.js'
+import { PostReactionsRepository } from './post-reactions.repository.js'
 import { PostForbiddenException } from './post-forbidden.exception.js'
 import { PostNotFoundException } from './post-not-found.exception.js'
 import { PostsRepository } from './posts.repository.js'
@@ -28,6 +30,7 @@ function unwrap<T>(result: PostMutationResult<T>): T {
 export class PostsService {
   constructor(
     private readonly postsRepository: PostsRepository,
+    private readonly postReactionsRepository: PostReactionsRepository,
     private readonly usersService: UsersService,
     private readonly uploadedImages: UploadedImageService,
   ) {}
@@ -36,19 +39,24 @@ export class PostsService {
     await this.assertUsableImage(user.uid, input.imagePath)
     const author = await this.usersService.getOwnProfile(user)
     const post = await this.postsRepository.create(user.uid, input)
-    return toPostResponse(post, toAuthorProfile(author))
+    return toPostResponse(post, toAuthorProfile(author), null)
   }
 
-  async getPost(id: string): Promise<PostResponse> {
+  async getPost(viewer: AuthUser, id: string): Promise<PostResponse> {
     const post = await this.postsRepository.findById(id)
     if (!post) {
       throw new PostNotFoundException()
     }
-    const [response] = await this.withAuthors([post])
+    const [response] = await this.toResponses(viewer.uid, [post])
     return response
   }
 
-  async listUserPosts(uid: string, limit: number, cursorValue: string | undefined): Promise<Page<PostResponse>> {
+  async listUserPosts(
+    viewer: AuthUser,
+    uid: string,
+    limit: number,
+    cursorValue: string | undefined,
+  ): Promise<Page<PostResponse>> {
     const cursor = cursorValue === undefined ? null : decodePostCursor(cursorValue)
     if (cursorValue !== undefined && cursor === null) {
       throw validationFailed([
@@ -60,7 +68,7 @@ export class PostsService {
       this.postsRepository.findByAuthor(uid, limit, cursor),
     ])
     return {
-      items: await this.withAuthors(slice.posts),
+      items: await this.toResponses(viewer.uid, slice.posts),
       nextCursor: slice.nextCursor === null ? null : encodePostCursor(slice.nextCursor),
     }
   }
@@ -71,13 +79,23 @@ export class PostsService {
     if (changes.imagePath !== undefined && previousImagePath !== changes.imagePath) {
       await this.deleteImageQuietly(user.uid, previousImagePath)
     }
-    const [response] = await this.withAuthors([post])
+    const [response] = await this.toResponses(user.uid, [post])
     return response
   }
 
   async deletePost(user: AuthUser, id: string): Promise<void> {
     const deleted = unwrap(await this.postsRepository.delete(id, user.uid))
     await this.deleteImageQuietly(user.uid, deleted.imagePath)
+  }
+
+  async setReaction(user: AuthUser, id: string, type: ReactionType): Promise<PostResponse> {
+    const post = unwrap(await this.postReactionsRepository.set(id, user.uid, type))
+    const authors = await this.usersService.getAuthorProfiles([post.authorId])
+    return toPostResponse(post, authors.get(post.authorId) ?? missingAuthorProfile(post.authorId), type)
+  }
+
+  async removeReaction(user: AuthUser, id: string): Promise<void> {
+    unwrap(await this.postReactionsRepository.set(id, user.uid, null))
   }
 
   private async assertUsableImage(uid: string, imagePath: string | null | undefined): Promise<void> {
@@ -96,8 +114,20 @@ export class PostsService {
     }
   }
 
-  private async withAuthors(posts: PostRecord[]): Promise<PostResponse[]> {
-    const authors = await this.usersService.getAuthorProfiles(posts.map((post) => post.authorId))
-    return posts.map((post) => toPostResponse(post, authors.get(post.authorId) ?? missingAuthorProfile(post.authorId)))
+  private async toResponses(viewerUid: string, posts: PostRecord[]): Promise<PostResponse[]> {
+    const [authors, reactions] = await Promise.all([
+      this.usersService.getAuthorProfiles(posts.map((post) => post.authorId)),
+      this.postReactionsRepository.findTypes(
+        posts.map((post) => post.id),
+        viewerUid,
+      ),
+    ])
+    return posts.map((post) =>
+      toPostResponse(
+        post,
+        authors.get(post.authorId) ?? missingAuthorProfile(post.authorId),
+        reactions.get(post.id) ?? null,
+      ),
+    )
   }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put } from '@nestjs/common'
 import { type AuthUser } from '../auth/auth-user.js'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequireVerifiedEmail } from '../auth/require-verified-email.decorator.js'
@@ -6,6 +6,7 @@ import { RequireAnyFieldPipe } from '../common/require-any-field.pipe.js'
 import { CreatePostDto } from './create-post.dto.js'
 import { type PostResponse } from './post.js'
 import { PostsService } from './posts.service.js'
+import { SetReactionDto } from './set-reaction.dto.js'
 import { UpdatePostDto } from './update-post.dto.js'
 
 @Controller('posts')
@@ -19,8 +20,8 @@ export class PostsController {
   }
 
   @Get(':id')
-  getPost(@Param('id') id: string): Promise<PostResponse> {
-    return this.postsService.getPost(id)
+  getPost(@CurrentUser() user: AuthUser, @Param('id') id: string): Promise<PostResponse> {
+    return this.postsService.getPost(user, id)
   }
 
   @Patch(':id')
@@ -38,5 +39,22 @@ export class PostsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   deletePost(@CurrentUser() user: AuthUser, @Param('id') id: string): Promise<void> {
     return this.postsService.deletePost(user, id)
+  }
+
+  @Put(':id/reaction')
+  @RequireVerifiedEmail()
+  setReaction(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: SetReactionDto,
+  ): Promise<PostResponse> {
+    return this.postsService.setReaction(user, id, body.type)
+  }
+
+  @Delete(':id/reaction')
+  @RequireVerifiedEmail()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeReaction(@CurrentUser() user: AuthUser, @Param('id') id: string): Promise<void> {
+    return this.postsService.removeReaction(user, id)
   }
 }

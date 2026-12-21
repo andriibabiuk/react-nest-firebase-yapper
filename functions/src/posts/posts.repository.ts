@@ -9,7 +9,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
-import { EMPTY_POST_COUNTS, hotScore } from './hot-score.js'
+import { EMPTY_POST_COUNTS, MILLISECONDS_PER_SECOND, hotScore } from './hot-score.js'
 import { type PostCursor } from './post-cursor.js'
 import {
   type DeletedPost,
@@ -21,8 +21,7 @@ import {
   type PostUpdate,
 } from './post.js'
 
-const POSTS_COLLECTION = 'posts'
-const MILLISECONDS_PER_SECOND = 1000
+export const POSTS_COLLECTION = 'posts'
 const MAX_DELETE_ATTEMPTS = 5
 
 export interface PostsSlice {
@@ -36,18 +35,14 @@ function isFailedPrecondition(error: unknown): boolean {
   )
 }
 
-const postConverter: FirestoreDataConverter<PostDocument> = {
+export const postConverter: FirestoreDataConverter<PostDocument> = {
   toFirestore: (post) => post,
   fromFirestore: (snapshot: QueryDocumentSnapshot) => snapshot.data() as PostDocument,
 }
 
-function toPost(snapshot: DocumentSnapshot<PostDocument>): PostRecord | null {
-  const data = snapshot.data()
-  if (!data) {
-    return null
-  }
+export function toPostRecord(id: string, data: PostDocument): PostRecord {
   return {
-    id: snapshot.id,
+    id,
     authorId: data.authorId,
     title: data.title,
     text: data.text,
@@ -59,6 +54,11 @@ function toPost(snapshot: DocumentSnapshot<PostDocument>): PostRecord | null {
     createdAt: data.createdAt.toDate().toISOString(),
     updatedAt: data.updatedAt.toDate().toISOString(),
   }
+}
+
+function toPost(snapshot: DocumentSnapshot<PostDocument>): PostRecord | null {
+  const data = snapshot.data()
+  return data ? toPostRecord(snapshot.id, data) : null
 }
 
 @Injectable()

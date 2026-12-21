@@ -1,5 +1,6 @@
 import { type Timestamp } from 'firebase-admin/firestore'
 import { type AuthorProfile } from '../users/user-profile.js'
+import { type ReactionType } from './post-reaction.js'
 
 export const POST_TITLE_MAX_LENGTH = 120
 export const POST_TEXT_MAX_LENGTH = 5000
@@ -50,4 +51,7 @@ export interface DeletedPost {
 
 export type PostMutationResult<T> = { status: 'ok'; value: T } | { status: 'not-found' } | { status: 'forbidden' }
 
-export type PostResponse = Omit<PostRecord, 'authorId' | 'hotScore'> & { author: AuthorProfile }
+export type PostResponse = Omit<PostRecord, 'authorId' | 'hotScore'> & {
+  author: AuthorProfile
+  myReaction: ReactionType | null
+}

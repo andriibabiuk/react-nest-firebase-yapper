@@ -1,7 +1,8 @@
 import { type AuthorProfile } from '../users/user-profile.js'
 import { type PostRecord, type PostResponse } from './post.js'
+import { type ReactionType } from './post-reaction.js'
 
-export function toPostResponse(post: PostRecord, author: AuthorProfile): PostResponse {
+export function toPostResponse(post: PostRecord, author: AuthorProfile, myReaction: ReactionType | null): PostResponse {
   return {
     id: post.id,
     author,
@@ -13,5 +14,6 @@ export function toPostResponse(post: PostRecord, author: AuthorProfile): PostRes
     commentsCount: post.commentsCount,
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
+    myReaction,
   }
 }
