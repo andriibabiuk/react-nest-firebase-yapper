@@ -1,3 +1,3 @@
-import { CreateCommentDto } from './create-comment.dto.js'
+import { CommentTextDto } from './comment-text.dto.js'
 
-export class UpdateCommentDto extends CreateCommentDto {}
+export class UpdateCommentDto extends CommentTextDto {}

@@ -20,12 +20,21 @@ export class CommentsController {
     @Param('postId') postId: string,
     @Body() body: CreateCommentDto,
   ): Promise<CommentResponse> {
-    return this.commentsService.createComment(user, postId, body.text)
+    return this.commentsService.createComment(user, postId, body.text, body.parentId ?? null)
   }
 
   @Get()
   listComments(@Param('postId') postId: string, @Query() query: ListPostsQuery): Promise<Page<CommentResponse>> {
     return this.commentsService.listComments(postId, query.limit, query.cursor)
+  }
+
+  @Get(':commentId/replies')
+  listReplies(
+    @Param('postId') postId: string,
+    @Param('commentId') commentId: string,
+    @Query() query: ListPostsQuery,
+  ): Promise<Page<CommentResponse>> {
+    return this.commentsService.listReplies(postId, commentId, query.limit, query.cursor)
   }
 
   @Patch(':commentId')

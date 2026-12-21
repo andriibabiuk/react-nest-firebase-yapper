@@ -1,11 +1,12 @@
-import { Transform } from 'class-transformer'
-import { IsString, Length } from 'class-validator'
-import { trimString } from '../common/trim-string.transform.js'
-import { COMMENT_TEXT_MAX_LENGTH } from './comment.js'
+import { IsString, Matches, ValidateIf } from 'class-validator'
+import { isProvidedAndNotNull } from '../common/is-provided.js'
+import { CommentTextDto } from './comment-text.dto.js'
 
-export class CreateCommentDto {
-  @Transform(trimString)
-  @Length(1, COMMENT_TEXT_MAX_LENGTH)
+export const COMMENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
+
+export class CreateCommentDto extends CommentTextDto {
+  @ValidateIf(isProvidedAndNotNull)
+  @Matches(COMMENT_ID_PATTERN, { message: '$property must be a comment id' })
   @IsString()
-  text: string
+  parentId?: string | null
 }

@@ -29,7 +29,7 @@ export interface CommentsSlice {
   nextCursor: PostCursor | null
 }
 
-export type CommentMutationResult<T> =
+export type CommentResult<T> =
   { status: 'ok'; value: T } | { status: 'post-not-found' } | { status: 'comment-not-found' } | { status: 'forbidden' }
 
 export type CommentResponse = Omit<CommentRecord, 'authorId'> & { author: AuthorProfile }
