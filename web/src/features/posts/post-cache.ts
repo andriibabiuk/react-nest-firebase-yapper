@@ -61,7 +61,7 @@ async function writePost(
 export async function removePostFromCaches(queryClient: QueryClient, { id, author }: PostRef): Promise<void> {
   const queryKeys = await cancelPostLists(queryClient, id)
   updatePostLists(queryClient, queryKeys, (items) => items.filter((item) => item.id !== id))
-  queryClient.removeQueries({ queryKey: postQueryKey(id), exact: true })
+  queryClient.removeQueries({ queryKey: postQueryKey(id) })
   for (const queryKey of [...queryKeys, userPostsQueryKey(author.uid)]) {
     void queryClient.invalidateQueries({ queryKey, exact: true })
   }

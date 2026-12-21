@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
+import { PostComments } from '@/features/comments/components/post-comments'
 import { FieldError } from '@/components/ui/field'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { apiErrorMessage } from '@/lib/api'
@@ -31,7 +32,10 @@ export function PostDetail({ postId }: PostDetailProps) {
       {notFound ? (
         <PostNotFound />
       ) : post.data ? (
-        <PostCard post={post.data} titleAs="h1" onDeleted={handleDeleted} />
+        <>
+          <PostCard post={post.data} titleAs="h1" onDeleted={handleDeleted} />
+          <PostComments postId={postId} commentsCount={post.data.commentsCount} />
+        </>
       ) : post.isError ? (
         <div className="flex flex-col items-start gap-3 py-6">
           <FieldError>{apiErrorMessage(post.error, 'Could not load this post. Please try again.')}</FieldError>
