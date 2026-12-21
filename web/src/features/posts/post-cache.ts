@@ -18,35 +18,68 @@ function containsPost(query: Query, id: string): boolean {
   return isPostListData(data) && data.pages.some((page) => page.items.some((item) => item.id === id))
 }
 
-async function updatePostLists(
-  queryClient: QueryClient,
-  id: string,
-  updateItems: (items: Post[]) => Post[],
-): Promise<QueryKey[]> {
+async function cancelPostLists(queryClient: QueryClient, id: string): Promise<QueryKey[]> {
   const queryKeys = queryClient
     .getQueryCache()
     .findAll({ predicate: (query) => containsPost(query, id) })
     .map((query) => query.queryKey)
   await Promise.all(queryKeys.map((queryKey) => queryClient.cancelQueries({ queryKey, exact: true })))
+  return queryKeys
+}
+
+function updatePostLists(
+  queryClient: QueryClient,
+  queryKeys: QueryKey[],
+  updateItems: (items: Post[]) => Post[],
+): void {
   for (const queryKey of queryKeys) {
     queryClient.setQueryData(queryKey, (data: unknown) => {
       if (!isPostListData(data)) return data
       return { ...data, pages: data.pages.map((page) => ({ ...page, items: updateItems(page.items) })) }
     })
   }
-  return queryKeys
+}
+
+async function writePost(
+  queryClient: QueryClient,
+  id: string,
+  update: (post: Post | undefined) => Post | undefined,
+  shouldWrite: () => boolean,
+): Promise<boolean> {
+  const [queryKeys] = await Promise.all([
+    cancelPostLists(queryClient, id),
+    queryClient.cancelQueries({ queryKey: postQueryKey(id), exact: true }),
+  ])
+  if (!shouldWrite()) return false
+  queryClient.setQueryData<Post>(postQueryKey(id), update)
+  updatePostLists(queryClient, queryKeys, (items) =>
+    items.map((item) => (item.id === id ? (update(item) ?? item) : item)),
+  )
+  return true
 }
 
 export async function removePostFromCaches(queryClient: QueryClient, { id, author }: PostRef): Promise<void> {
-  const queryKeys = await updatePostLists(queryClient, id, (items) => items.filter((item) => item.id !== id))
+  const queryKeys = await cancelPostLists(queryClient, id)
+  updatePostLists(queryClient, queryKeys, (items) => items.filter((item) => item.id !== id))
   queryClient.removeQueries({ queryKey: postQueryKey(id), exact: true })
   for (const queryKey of [...queryKeys, userPostsQueryKey(author.uid)]) {
     void queryClient.invalidateQueries({ queryKey, exact: true })
   }
 }
 
-export async function setPostInCaches(queryClient: QueryClient, post: Post): Promise<void> {
-  await queryClient.cancelQueries({ queryKey: postQueryKey(post.id), exact: true })
-  queryClient.setQueryData(postQueryKey(post.id), post)
-  await updatePostLists(queryClient, post.id, (items) => items.map((item) => (item.id === post.id ? post : item)))
+export async function setPostInCaches(
+  queryClient: QueryClient,
+  post: Post,
+  shouldWrite = () => true,
+): Promise<boolean> {
+  return writePost(queryClient, post.id, () => post, shouldWrite)
+}
+
+export async function updatePostInCaches(
+  queryClient: QueryClient,
+  id: string,
+  update: (post: Post) => Post,
+  shouldWrite = () => true,
+): Promise<boolean> {
+  return writePost(queryClient, id, (post) => post && update(post), shouldWrite)
 }

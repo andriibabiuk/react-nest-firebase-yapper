@@ -57,7 +57,7 @@ export function PostStats({ post }: PostStatsProps) {
               aria-label={`${action}, ${label}`}
               aria-describedby={canReact ? undefined : hintId}
               title={label}
-              disabled={!canReact || reaction.isPending}
+              disabled={!canReact}
               onClick={() => {
                 handleReact(type)
               }}
@@ -83,7 +83,7 @@ export function PostStats({ post }: PostStatsProps) {
           Verify your email to like or dislike posts.
         </p>
       )}
-      {reaction.isError && <FieldError className="text-xs">Could not save your reaction.</FieldError>}
+      {reaction.failed && <FieldError className="text-xs">Could not save your reaction.</FieldError>}
     </div>
   )
 }
