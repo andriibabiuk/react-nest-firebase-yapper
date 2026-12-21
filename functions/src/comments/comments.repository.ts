@@ -6,15 +6,18 @@ import {
   Firestore,
   type FirestoreDataConverter,
   type QueryDocumentSnapshot,
+  type Transaction,
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
 import { postHotScore } from '../posts/hot-score.js'
-import { type PostCounts } from '../posts/post.js'
+import { type PostCounts, type PostDocument } from '../posts/post.js'
 import { type PostCursor } from '../posts/post-cursor.js'
 import { POSTS_COLLECTION, postConverter } from '../posts/posts.repository.js'
-import { type CommentDocument, type CommentRecord, type CommentsSlice } from './comment.js'
+import { type CommentDocument, type CommentMutationResult, type CommentRecord, type CommentsSlice } from './comment.js'
 
 const COMMENTS_COLLECTION = 'comments'
+
+type OwnCommentCheck = CommentMutationResult<{ post: PostDocument }>
 
 const commentConverter: FirestoreDataConverter<CommentDocument> = {
   toFirestore: (comment) => comment,
@@ -49,6 +52,34 @@ export class CommentsRepository {
 
   private comments(postId: string) {
     return this.firestore.collection(POSTS_COLLECTION).doc(postId).collection(COMMENTS_COLLECTION)
+  }
+
+  private commentRef(postId: string, commentId: string) {
+    return this.comments(postId).withConverter(commentConverter).doc(commentId)
+  }
+
+  private async readOwnComment(
+    transaction: Transaction,
+    postId: string,
+    commentId: string,
+    authorId: string,
+  ): Promise<OwnCommentCheck> {
+    const [postSnapshot, commentSnapshot] = await Promise.all([
+      transaction.get(this.postRef(postId)),
+      transaction.get(this.commentRef(postId, commentId)),
+    ])
+    const post = postSnapshot.data()
+    if (!post) {
+      return { status: 'post-not-found' }
+    }
+    const comment = commentSnapshot.data()
+    if (!comment) {
+      return { status: 'comment-not-found' }
+    }
+    if (comment.authorId !== authorId) {
+      return { status: 'forbidden' }
+    }
+    return { status: 'ok', value: { post } }
   }
 
   async postExists(postId: string): Promise<boolean> {
@@ -117,5 +148,58 @@ export class CommentsRepository {
       throw new Error(`Comment ${commentRef.id} is missing`)
     }
     return comment
+  }
+
+  async update(
+    postId: string,
+    commentId: string,
+    authorId: string,
+    text: string,
+  ): Promise<CommentMutationResult<CommentRecord>> {
+    if (!isValidDocumentId(postId)) {
+      return { status: 'post-not-found' }
+    }
+    if (!isValidDocumentId(commentId)) {
+      return (await this.postExists(postId)) ? { status: 'comment-not-found' } : { status: 'post-not-found' }
+    }
+    const outcome = await this.firestore.runTransaction(async (transaction) => {
+      const check = await this.readOwnComment(transaction, postId, commentId, authorId)
+      if (check.status === 'ok') {
+        transaction.update(this.comments(postId).doc(commentId), { text, updatedAt: FieldValue.serverTimestamp() })
+      }
+      return check
+    })
+    if (outcome.status !== 'ok') {
+      return outcome
+    }
+    const comment = toComment(await this.commentRef(postId, commentId).get())
+    return comment ? { status: 'ok', value: comment } : { status: 'comment-not-found' }
+  }
+
+  async delete(postId: string, commentId: string, authorId: string): Promise<CommentMutationResult<null>> {
+    if (!isValidDocumentId(postId)) {
+      return { status: 'post-not-found' }
+    }
+    if (!isValidDocumentId(commentId)) {
+      return (await this.postExists(postId)) ? { status: 'comment-not-found' } : { status: 'post-not-found' }
+    }
+    return this.firestore.runTransaction(async (transaction): Promise<CommentMutationResult<null>> => {
+      const check = await this.readOwnComment(transaction, postId, commentId, authorId)
+      if (check.status !== 'ok') {
+        return check
+      }
+      const { post } = check.value
+      const counts: PostCounts = {
+        likesCount: post.likesCount,
+        dislikesCount: post.dislikesCount,
+        commentsCount: Math.max(post.commentsCount - 1, 0),
+      }
+      transaction.delete(this.comments(postId).doc(commentId))
+      transaction.update(this.firestore.collection(POSTS_COLLECTION).doc(postId), {
+        commentsCount: counts.commentsCount,
+        hotScore: postHotScore(counts, post.createdAt),
+      })
+      return { status: 'ok', value: null }
+    })
   }
 }

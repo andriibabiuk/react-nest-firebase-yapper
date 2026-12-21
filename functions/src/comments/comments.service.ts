@@ -6,9 +6,24 @@ import { decodePostCursor, encodePostCursor } from '../posts/post-cursor.js'
 import { PostNotFoundException } from '../posts/post-not-found.exception.js'
 import { missingAuthorProfile, toAuthorProfile } from '../users/user-profile.mapper.js'
 import { UsersService } from '../users/users.service.js'
-import { type CommentRecord, type CommentResponse } from './comment.js'
+import { type CommentMutationResult, type CommentRecord, type CommentResponse } from './comment.js'
+import { CommentForbiddenException } from './comment-forbidden.exception.js'
+import { CommentNotFoundException } from './comment-not-found.exception.js'
 import { toCommentResponse } from './comment.mapper.js'
 import { CommentsRepository } from './comments.repository.js'
+
+function unwrap<T>(result: CommentMutationResult<T>): T {
+  switch (result.status) {
+    case 'ok':
+      return result.value
+    case 'post-not-found':
+      throw new PostNotFoundException()
+    case 'comment-not-found':
+      throw new CommentNotFoundException()
+    case 'forbidden':
+      throw new CommentForbiddenException()
+  }
+}
 
 @Injectable()
 export class CommentsService {
@@ -44,6 +59,16 @@ export class CommentsService {
       items: await this.withAuthors(slice.comments),
       nextCursor: slice.nextCursor === null ? null : encodePostCursor(slice.nextCursor),
     }
+  }
+
+  async updateComment(user: AuthUser, postId: string, commentId: string, text: string): Promise<CommentResponse> {
+    const comment = unwrap(await this.commentsRepository.update(postId, commentId, user.uid, text))
+    const [response] = await this.withAuthors([comment])
+    return response
+  }
+
+  async deleteComment(user: AuthUser, postId: string, commentId: string): Promise<void> {
+    unwrap(await this.commentsRepository.delete(postId, commentId, user.uid))
   }
 
   private async withAuthors(comments: CommentRecord[]): Promise<CommentResponse[]> {

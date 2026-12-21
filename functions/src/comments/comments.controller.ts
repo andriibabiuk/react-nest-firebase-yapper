@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common'
 import { type AuthUser } from '../auth/auth-user.js'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequireVerifiedEmail } from '../auth/require-verified-email.decorator.js'
@@ -7,6 +7,7 @@ import { ListPostsQuery } from '../posts/list-posts.query.js'
 import { type CommentResponse } from './comment.js'
 import { CommentsService } from './comments.service.js'
 import { CreateCommentDto } from './create-comment.dto.js'
+import { UpdateCommentDto } from './update-comment.dto.js'
 
 @Controller('posts/:postId/comments')
 export class CommentsController {
@@ -25,5 +26,27 @@ export class CommentsController {
   @Get()
   listComments(@Param('postId') postId: string, @Query() query: ListPostsQuery): Promise<Page<CommentResponse>> {
     return this.commentsService.listComments(postId, query.limit, query.cursor)
+  }
+
+  @Patch(':commentId')
+  @RequireVerifiedEmail()
+  updateComment(
+    @CurrentUser() user: AuthUser,
+    @Param('postId') postId: string,
+    @Param('commentId') commentId: string,
+    @Body() body: UpdateCommentDto,
+  ): Promise<CommentResponse> {
+    return this.commentsService.updateComment(user, postId, commentId, body.text)
+  }
+
+  @Delete(':commentId')
+  @RequireVerifiedEmail()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  deleteComment(
+    @CurrentUser() user: AuthUser,
+    @Param('postId') postId: string,
+    @Param('commentId') commentId: string,
+  ): Promise<void> {
+    return this.commentsService.deleteComment(user, postId, commentId)
   }
 }
