@@ -24,6 +24,16 @@ const USERS = {
   sofia: { email: 'sofia.marino@example.com', firstName: 'Sofia', lastName: 'Marino', avatar: null },
 }
 
+const BOOK_CLUB_REMARKS = [
+  'I am in.',
+  'Halfway through, no spoilers please.',
+  'Can I bring a friend?',
+  'Tea or coffee this time?',
+  'Started it last night, already hooked.',
+]
+const BOOK_CLUB_COMMENT_AUTHORS = ['daniel', 'sofia', 'maya']
+const BOOK_CLUB_COMMENT_COUNT = 25
+
 const POSTS = [
   {
     key: 'withImage',
@@ -31,6 +41,17 @@ const POSTS = [
     title: 'Morning light over the harbour',
     text: 'Woke up early and caught the fog lifting off the water. Worth every minute of lost sleep.',
     image: { width: 1200, height: 675, tint: [255, 170, 90] },
+    comments: [
+      {
+        author: 'daniel',
+        text: 'That fog is unreal. What time did you get up?',
+        replies: [
+          { author: 'maya', text: 'Quarter past five. Never again.' },
+          { author: 'sofia', text: 'Worth it though!' },
+        ],
+      },
+      { author: 'sofia', text: 'Framing this one.' },
+    ],
   },
   {
     author: 'sofia',
@@ -51,6 +72,14 @@ const POSTS = [
       '',
       'Leaving Saturday at 6:30, reply if you want to join.',
     ].join('\n'),
+    comments: [
+      {
+        author: 'maya',
+        text: 'Count me in!\nI can bring the thermos.\n\nWhich trail?',
+        replies: [{ author: 'daniel', text: 'The ridge loop, about 14 km.' }],
+      },
+      { author: 'sofia', text: 'Sadly busy on Saturday.', edit: 'Sadly busy on Saturday. Next time!' },
+    ],
   },
   {
     key: 'tallImage',
@@ -64,6 +93,18 @@ const POSTS = [
     author: 'maya',
     title: 'Favourite coffee spots in town',
     text: 'My top three so far. Suggestions welcome.',
+    comments: [
+      {
+        author: 'sofia',
+        text: 'The roastery near the river is the best one.',
+        replies: [
+          { author: 'daniel', text: 'Agreed.' },
+          { author: 'maya', text: 'Their flat white is perfect.' },
+          { author: 'sofia', text: 'See, everyone agrees.', toPreviousReply: true },
+        ],
+      },
+      { author: 'daniel', text: 'You forgot the van at the Saturday market.' },
+    ],
     edit: {
       title: 'Favourite coffee spots in town (updated)',
       text: 'My top three so far:\n1. The tiny place by the station\n2. The bakery on the corner\n3. The roastery near the river\n\nSuggestions still welcome.',
@@ -74,6 +115,10 @@ const POSTS = [
     author: 'sofia',
     title: 'The longest word I know',
     text: `Trying to break the layout on purpose:\n\n${LONG_WORD}\n\nDid it wrap?`,
+    comments: [
+      { author: 'daniel', text: `It wrapped for me: ${LONG_WORD}` },
+      { author: 'maya', text: 'Layout survived. Impressive.' },
+    ],
   },
   {
     key: 'missingImage',
@@ -90,9 +135,15 @@ const POSTS = [
     image: { width: 1200, height: 800, tint: [250, 110, 80] },
   },
   {
+    key: 'manyComments',
     author: 'maya',
     title: 'Book club next week',
     text: 'We are reading "The Left Hand of Darkness". Bring tea and opinions.',
+    comments: Array.from({ length: BOOK_CLUB_COMMENT_COUNT }, (_, index) => ({
+      author: BOOK_CLUB_COMMENT_AUTHORS[index % BOOK_CLUB_COMMENT_AUTHORS.length],
+      text: `${BOOK_CLUB_REMARKS[index % BOOK_CLUB_REMARKS.length]} (#${index + 1})`,
+      replies: index === 0 ? [{ author: 'maya', text: 'Great, see you there.' }] : [],
+    })),
   },
 ]
 
@@ -109,6 +160,7 @@ const SHORT_POST_TOPICS = [
   ['Puzzle done', 'A thousand pieces, two weekends, one missing piece.'],
 ]
 const MAYA_SHORT_POST_COUNT = 25
+
 const PARALLEL_REQUESTS = 5
 
 const SHORT_POSTS = Array.from({ length: MAYA_SHORT_POST_COUNT }, (_, index) => {
@@ -291,6 +343,32 @@ async function resetUser(user, profile) {
   await inBatches(files, deleteFile)
 }
 
+function createComment(user, postId, text, parentId = null) {
+  return call(`${API}/posts/${postId}/comments`, jsonRequest('POST', { text, parentId }, bearer(user)))
+}
+
+async function seedComments(users, postId, specs = []) {
+  let count = 0
+  for (const spec of specs) {
+    const { data: comment } = await createComment(users[spec.author], postId, spec.text)
+    count++
+    if (spec.edit) {
+      await call(
+        `${API}/posts/${postId}/comments/${comment.id}`,
+        jsonRequest('PATCH', { text: spec.edit }, bearer(users[spec.author])),
+      )
+    }
+    let previous = comment
+    for (const reply of spec.replies ?? []) {
+      const parent = reply.toPreviousReply ? previous : comment
+      const { data } = await createComment(users[reply.author], postId, reply.text, parent.id)
+      previous = data
+      count++
+    }
+  }
+  return count
+}
+
 async function seedPost(user, spec, run, index) {
   const imagePath = spec.image ? await uploadImage(user, `posts/${user.uid}/seed-${run}-${index}`, spec.image) : null
   const { data: post } = await call(
@@ -325,14 +403,18 @@ async function seed() {
   await inBatches(SHORT_POSTS, (spec) => seedPost(users[spec.author], spec, run, null))
 
   const links = {}
+  let commentCount = 0
   for (const [index, spec] of POSTS.entries()) {
     const post = await seedPost(users[spec.author], spec, run, index)
+    commentCount += await seedComments(users, post.id, spec.comments)
     if (spec.key) {
       links[spec.key] = `${WEB}/posts/${post.id}`
     }
   }
 
-  console.log(`Seeded ${Object.keys(USERS).length} users and ${SHORT_POSTS.length + POSTS.length} posts.`)
+  console.log(
+    `Seeded ${Object.keys(USERS).length} users, ${SHORT_POSTS.length + POSTS.length} posts and ${commentCount} comments and replies.`,
+  )
   console.log('')
   console.log(`Users (password for all: ${PASSWORD}):`)
   for (const [key, profile] of Object.entries(USERS)) {
@@ -346,6 +428,7 @@ async function seed() {
   console.log(`  Very long word:      ${links.longWord}`)
   console.log(`  Edited:              ${links.edited}`)
   console.log(`  Missing image file:  ${links.missingImage}`)
+  console.log(`  Many comments:       ${links.manyComments}`)
   console.log(`  Not found:           ${WEB}/posts/does-not-exist`)
 }
 
