@@ -2,44 +2,16 @@ import { Link } from 'react-router'
 import { useAuth } from '@/features/auth/auth-context'
 import { UserAvatar } from '@/features/avatars/components/user-avatar'
 import { userFullName } from '@/features/users/user-display'
-import { useNow } from '@/hooks/use-now'
 import { postPath, userPath } from '@/lib/paths'
-import { fullDateLabel, relativeTimeLabel } from '@/lib/relative-time'
 import { cn } from '@/lib/utils'
 import type { DeletedPost } from '../delete-post-mutation'
 import type { Post } from '../post-query'
 import { PostActionsMenu } from './post-actions-menu'
 import { PostImage } from './post-image'
 import { PostStats } from './post-stats'
+import { PostTime } from './post-time'
 
 const CARD_CLASS_NAME = 'flex flex-col gap-4 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10'
-
-type PostTimeProps = {
-  createdAt: string
-  updatedAt: string
-}
-
-function PostTime({ createdAt, updatedAt }: PostTimeProps) {
-  const now = useNow()
-  const relative = relativeTimeLabel(createdAt, now)
-  const editedAt = updatedAt !== createdAt ? fullDateLabel(updatedAt) : null
-
-  return (
-    <p className="h-4 text-xs leading-4 text-muted-foreground">
-      {relative && (
-        <time dateTime={createdAt} title={fullDateLabel(createdAt) ?? undefined}>
-          {relative}
-        </time>
-      )}
-      {editedAt && (
-        <>
-          <span aria-hidden> · </span>
-          <span title={`Edited ${editedAt}`}>edited</span>
-        </>
-      )}
-    </p>
-  )
-}
 
 type PostCardProps = {
   post: Post
