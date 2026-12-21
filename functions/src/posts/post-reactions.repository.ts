@@ -7,7 +7,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
-import { MILLISECONDS_PER_SECOND, hotScore } from './hot-score.js'
+import { postHotScore } from './hot-score.js'
 import { type PostCounts, type PostMutationResult, type PostRecord } from './post.js'
 import { type ReactionDocument, type ReactionType } from './post-reaction.js'
 import { POSTS_COLLECTION, postConverter, toPostRecord } from './posts.repository.js'
@@ -90,7 +90,7 @@ export class PostReactionsRepository {
         return { status: 'ok', value: toPostRecord(postId, post) }
       }
       const counts = countsAfterChange(post, previous, type)
-      const score = hotScore(counts, post.createdAt.toMillis() / MILLISECONDS_PER_SECOND)
+      const score = postHotScore(counts, post.createdAt)
       transaction.update(this.firestore.collection(POSTS_COLLECTION).doc(postId), {
         likesCount: counts.likesCount,
         dislikesCount: counts.dislikesCount,
