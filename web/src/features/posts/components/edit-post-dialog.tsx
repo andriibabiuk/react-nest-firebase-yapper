@@ -1,5 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
+import { ImagePlusIcon, ImageUpIcon, Trash2Icon } from 'lucide-react'
+import { type ChangeEvent, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
 import {
@@ -11,18 +13,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { FieldError } from '@/components/ui/field'
-import { apiErrorMessage } from '@/lib/api'
-import { isEmailNotVerifiedError } from '../create-post-mutation'
+import { FieldError, FieldLegend, FieldSet } from '@/components/ui/field'
+import { isUploadCanceled, UPLOAD_CANCELED_MESSAGE } from '@/features/uploads/upload-errors'
 import { type PostRef, removePostFromCaches } from '../post-cache'
+import { setPostFormErrors } from '../post-form-errors'
+import { POST_IMAGE_FILE_ACCEPT } from '../post-image-policy'
+import { saveStatusText, uploadProgressPercent } from '../post-image-upload'
 import { isPostNotFoundError, type Post } from '../post-query'
-import { type PostInput, type PostValues, postSchema, setPostFieldErrors } from '../post-schema'
-import { type PostChanges, useUpdatePost } from '../update-post-mutation'
+import { type PostInput, type PostValues, postSchema } from '../post-schema'
+import { useUpdatePost } from '../update-post-mutation'
+import { usePostImage } from '../use-post-image'
+import { PostImage } from './post-image'
+import { PostImagePreview } from './post-image-preview'
 import { PostTextField } from './post-text-field'
+import { PostUploadProgress } from './post-upload-progress'
 
 const POST_GONE_MESSAGE = 'This post no longer exists. It may have been deleted.'
 
-function postChanges(post: Post, values: Partial<PostInput>): PostChanges {
+function textChanges(post: Post, values: Partial<PostInput>): Partial<PostValues> {
   const title = values.title?.trim() ?? post.title
   const text = values.text?.trim() ?? post.text
   return {
@@ -44,26 +52,59 @@ function EditPostForm({ post, update, onSaved }: EditPostFormProps) {
   })
   const { errors } = form.formState
   const values = useWatch({ control: form.control })
+  const image = usePostImage()
+  const [currentRemoved, setCurrentRemoved] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const pending = update.isPending
   const gone = update.isError && isPostNotFoundError(update.error)
-  const changed = Object.keys(postChanges(post, values)).length > 0
+  const canceled = update.isError && isUploadCanceled(update.error)
+  const uploadProgress = uploadProgressPercent(update.status)
+  const currentImagePath = currentRemoved ? null : post.imagePath
+  const removeImage = post.imagePath !== null && currentRemoved && !image.attachment
+  const hasImage = image.attachment !== null || currentImagePath !== null
+  const changed = Object.keys(textChanges(post, values)).length > 0 || image.attachment !== null || removeImage
 
   const handleSave = (input: PostValues) => {
-    const changes = postChanges(post, input)
-    if (Object.keys(changes).length === 0) return
+    const changes = textChanges(post, input)
+    const newImage = image.attachment?.prepared ?? null
+    if (Object.keys(changes).length === 0 && !newImage && !removeImage) return
     update.mutate(
-      { id: post.id, changes },
+      { post, changes, image: newImage, removeImage },
       {
         onSuccess: onSaved,
         onError: (error) => {
-          if (isPostNotFoundError(error) || setPostFieldErrors(form.setError, error)) return
-          const message = isEmailNotVerifiedError(error)
-            ? 'Verify your email address before editing.'
-            : apiErrorMessage(error, 'Could not save your changes. Please try again.')
-          form.setError('root', { message })
+          if (isPostNotFoundError(error)) return
+          setPostFormErrors(form.setError, error, {
+            emailNotVerified: 'Verify your email address before editing.',
+            fallback: 'Could not save your changes. Please try again.',
+          })
         },
       },
     )
+  }
+
+  const handleChooseImage = () => {
+    fileInputRef.current?.click()
+  }
+
+  const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    update.reset()
+    setCurrentRemoved(false)
+    image.select(file)
+  }
+
+  const handleRemoveImage = () => {
+    const hadNewImage = image.attachment !== null
+    image.clear()
+    if (hadNewImage) return
+    setCurrentRemoved(true)
+  }
+
+  const handleCancelUpload = () => {
+    update.cancel()
   }
 
   return (
@@ -75,11 +116,53 @@ function EditPostForm({ post, update, onSaved }: EditPostFormProps) {
       <fieldset disabled={pending || gone} className="flex min-w-0 flex-col gap-3">
         <PostTextField control={form.control} name="title" idPrefix="edit-post" />
         <PostTextField control={form.control} name="text" idPrefix="edit-post" multiline />
+        <FieldSet className="min-w-0 gap-2">
+          <FieldLegend variant="label">Image</FieldLegend>
+          {currentImagePath && !image.attachment && <PostImage path={currentImagePath} alt="Current image" />}
+          <PostImagePreview attachment={image.attachment} error={image.error} onRemove={handleRemoveImage} />
+          {removeImage && <p className="text-sm text-muted-foreground">The image will be removed when you save.</p>}
+          <div className="flex flex-wrap gap-2">
+            {hasImage ? (
+              <>
+                <Button type="button" variant="outline" size="sm" onClick={handleChooseImage}>
+                  <ImageUpIcon aria-hidden />
+                  Replace
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={handleRemoveImage}>
+                  <Trash2Icon aria-hidden />
+                  Remove
+                </Button>
+              </>
+            ) : (
+              <Button type="button" variant="outline" size="sm" onClick={handleChooseImage}>
+                <ImagePlusIcon aria-hidden />
+                Add image
+              </Button>
+            )}
+          </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={POST_IMAGE_FILE_ACCEPT}
+            onChange={handleImageChange}
+            disabled={pending || gone}
+            hidden
+          />
+        </FieldSet>
       </fieldset>
       {gone ? (
         <FieldError>{POST_GONE_MESSAGE}</FieldError>
       ) : (
         errors.root?.message && <FieldError>{errors.root.message}</FieldError>
+      )}
+      {uploadProgress !== null ? (
+        <PostUploadProgress progress={uploadProgress} onCancel={handleCancelUpload} />
+      ) : (
+        canceled && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {UPLOAD_CANCELED_MESSAGE}
+          </p>
+        )
       )}
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="outline" />} disabled={pending}>
@@ -87,7 +170,7 @@ function EditPostForm({ post, update, onSaved }: EditPostFormProps) {
         </DialogClose>
         {!gone && (
           <Button type="submit" disabled={!changed || pending}>
-            {pending ? 'Saving...' : 'Save'}
+            {pending ? saveStatusText(update.status, 'Saving...') : 'Save'}
           </Button>
         )}
       </DialogFooter>
@@ -122,10 +205,10 @@ export function EditPostDialog({ post, open, onOpenChange, onGone }: EditPostDia
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Edit post</DialogTitle>
-          <DialogDescription>Change the title or text. The image stays as it is.</DialogDescription>
+          <DialogDescription>Change the title, text or image.</DialogDescription>
         </DialogHeader>
         <EditPostForm post={post} update={update} onSaved={handleSaved} />
       </DialogContent>
