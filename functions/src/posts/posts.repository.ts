@@ -7,9 +7,10 @@ import {
   type FirestoreDataConverter,
   GrpcStatus,
   type QueryDocumentSnapshot,
+  Timestamp,
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
-import { EMPTY_POST_COUNTS, MILLISECONDS_PER_SECOND, hotScore } from './hot-score.js'
+import { EMPTY_POST_COUNTS, postHotScore } from './hot-score.js'
 import { type PostCursor } from './post-cursor.js'
 import {
   type DeletedPost,
@@ -100,15 +101,16 @@ export class PostsRepository {
 
   async create(authorId: string, post: NewPost): Promise<PostRecord> {
     const ref = this.collection().doc()
+    const now = Timestamp.now()
     await ref.create({
       authorId,
       title: post.title,
       text: post.text,
       imagePath: post.imagePath,
       ...EMPTY_POST_COUNTS,
-      hotScore: hotScore(EMPTY_POST_COUNTS, Date.now() / MILLISECONDS_PER_SECOND),
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
+      hotScore: postHotScore(EMPTY_POST_COUNTS, now),
+      createdAt: now,
+      updatedAt: now,
     })
     const created = await this.findById(ref.id)
     if (!created) {
