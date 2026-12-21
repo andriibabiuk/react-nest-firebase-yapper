@@ -6,8 +6,10 @@ import * as z from 'zod'
 import { FormTextField } from '@/components/form/form-text-field'
 import { Button } from '@/components/ui/button'
 import { FieldError, FieldGroup } from '@/components/ui/field'
+import { SESSION_ENDED_MESSAGE } from '@/lib/api'
 import { auth } from '@/lib/firebase'
 import { paths } from '@/lib/paths'
+import { useAuth } from '../auth-context'
 import { signInErrorMessage } from '../auth-errors'
 import { emailSchema } from '../auth-schemas'
 import { emailFromState } from '../password-reset'
@@ -32,6 +34,7 @@ export function SignInForm() {
   const { isSubmitting, errors } = form.formState
   const email = useWatch({ control: form.control, name: 'email' })
   const google = useGoogleSignIn()
+  const { sessionEnded } = useAuth()
 
   const handleSignIn = async (values: SignInValues) => {
     try {
@@ -43,6 +46,11 @@ export function SignInForm() {
 
   return (
     <FieldGroup>
+      {sessionEnded && (
+        <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+          {SESSION_ENDED_MESSAGE}
+        </p>
+      )}
       <GoogleSignIn google={google} disabled={isSubmitting} />
       <form noValidate onSubmit={(event) => void form.handleSubmit(handleSignIn)(event)}>
         <fieldset disabled={google.isPending} className="min-w-0">

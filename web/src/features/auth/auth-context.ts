@@ -5,6 +5,7 @@ export type AuthState = {
   user: User | null
   emailVerified: boolean
   loading: boolean
+  sessionEnded: boolean
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

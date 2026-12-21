@@ -1,4 +1,5 @@
 import { FirebaseError } from 'firebase/app'
+import { AuthErrorCodes } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
 
 const API_BASE = '/api'
@@ -47,16 +48,50 @@ function isErrorEnvelope(value: unknown): value is ErrorEnvelope {
 
 export const NETWORK_ERROR_MESSAGE = 'Unable to reach the server. Check your connection and try again.'
 
-async function getIdToken(): Promise<string | null> {
+export const SESSION_ENDED_MESSAGE = 'Your session has ended. Please sign in again.'
+
+const SESSION_ENDED_AUTH_CODES = new Set<string>([
+  AuthErrorCodes.USER_DISABLED,
+  AuthErrorCodes.USER_DELETED,
+  AuthErrorCodes.TOKEN_EXPIRED,
+  AuthErrorCodes.INVALID_AUTH,
+  'auth/invalid-refresh-token',
+])
+
+type SessionEndedListener = () => void
+
+let sessionEndedListener: SessionEndedListener | null = null
+
+export function onSessionEnded(listener: SessionEndedListener): () => void {
+  sessionEndedListener = listener
+  return () => {
+    if (sessionEndedListener === listener) sessionEndedListener = null
+  }
+}
+
+function sessionEnded(): ApiError {
+  sessionEndedListener?.()
+  return new ApiError(401, 'UNAUTHENTICATED', SESSION_ENDED_MESSAGE)
+}
+
+function networkError(): ApiError {
+  return new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE)
+}
+
+function sessionNotVerified(): ApiError {
+  return new ApiError(401, 'UNAUTHENTICATED', 'Your session could not be verified. Please sign in again.')
+}
+
+async function getIdToken(forceRefresh = false): Promise<string | null> {
   try {
     await auth.authStateReady()
     const user = auth.currentUser
-    return user ? await user.getIdToken() : null
+    return user ? await user.getIdToken(forceRefresh) : null
   } catch (error) {
-    if (error instanceof FirebaseError && error.code === 'auth/network-request-failed') {
-      throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE)
-    }
-    throw new ApiError(401, 'UNAUTHENTICATED', 'Your session could not be verified. Please sign in again.')
+    if (!(error instanceof FirebaseError)) throw sessionNotVerified()
+    if (error.code === AuthErrorCodes.NETWORK_REQUEST_FAILED) throw networkError()
+    if (SESSION_ENDED_AUTH_CODES.has(error.code)) throw sessionEnded()
+    throw sessionNotVerified()
   }
 }
 
@@ -74,20 +109,19 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
-async function request<T>(method: HttpMethod, path: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
+async function send(
+  method: HttpMethod,
+  path: string,
+  body: unknown,
+  options: RequestOptions,
+  token: string | null,
+): Promise<Response> {
   const headers = new Headers(options.headers)
   headers.set('Accept', 'application/json')
-  if (body !== undefined) {
-    headers.set('Content-Type', 'application/json')
-  }
-  const token = await getIdToken()
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`)
-  }
-
-  let response: Response
+  if (body !== undefined) headers.set('Content-Type', 'application/json')
+  if (token) headers.set('Authorization', `Bearer ${token}`)
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    return await fetch(`${API_BASE}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -95,7 +129,16 @@ async function request<T>(method: HttpMethod, path: string, body?: unknown, opti
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
-    throw new ApiError(0, 'NETWORK_ERROR', NETWORK_ERROR_MESSAGE)
+    throw networkError()
+  }
+}
+
+async function request<T>(method: HttpMethod, path: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
+  let token = await getIdToken()
+  let response = await send(method, path, body, options, token)
+  if (response.status === 401 && token) {
+    token = await getIdToken(true)
+    response = await send(method, path, body, options, token)
   }
 
   const payload = await readJson(response)
@@ -103,6 +146,7 @@ async function request<T>(method: HttpMethod, path: string, body?: unknown, opti
   if (!response.ok) {
     if (isErrorEnvelope(payload)) {
       const { code, message, details } = payload.error
+      if (response.status === 401 && code === 'UNAUTHENTICATED' && token) throw sessionEnded()
       throw new ApiError(response.status, code, message, details)
     }
     throw new ApiError(response.status, 'HTTP_ERROR', `Request failed with HTTP ${String(response.status)}`)
