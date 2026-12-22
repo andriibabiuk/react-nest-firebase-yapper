@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth/auth-context'
 import { UserAvatar } from '@/features/avatars/components/user-avatar'
@@ -8,6 +9,7 @@ import { userPath } from '@/lib/paths'
 import { cn } from '@/lib/utils'
 import type { Comment } from '../comments-query'
 import { CommentActionsMenu } from './comment-actions-menu'
+import { CommentEditor } from './comment-editor'
 
 const repliesLabel = (count: number) => (count === 1 ? '1 reply' : `${String(count)} replies`)
 
@@ -22,6 +24,15 @@ export function CommentItem({ comment, post, onPostGone }: CommentItemProps) {
   const { author } = comment
   const authorPath = userPath(author.uid)
   const isAuthor = user?.uid === author.uid
+  const [editing, setEditing] = useState(false)
+
+  const handleEdit = () => {
+    setEditing(true)
+  }
+
+  const handleCloseEditor = () => {
+    setEditing(false)
+  }
 
   return (
     <article className="flex gap-3">
@@ -41,9 +52,13 @@ export function CommentItem({ comment, post, onPostGone }: CommentItemProps) {
             </Link>
             <PostTime createdAt={comment.createdAt} updatedAt={comment.updatedAt} />
           </div>
-          {isAuthor && <CommentActionsMenu comment={comment} post={post} onPostGone={onPostGone} />}
+          {isAuthor && <CommentActionsMenu comment={comment} post={post} onEdit={handleEdit} onPostGone={onPostGone} />}
         </header>
-        <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere">{comment.text}</p>
+        {editing && isAuthor ? (
+          <CommentEditor comment={comment} post={post} onClose={handleCloseEditor} onPostGone={onPostGone} />
+        ) : (
+          <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere">{comment.text}</p>
+        )}
         {comment.repliesCount > 0 && (
           <p className="text-xs leading-4 text-muted-foreground">{repliesLabel(comment.repliesCount)}</p>
         )}
