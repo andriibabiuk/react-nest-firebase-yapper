@@ -1,9 +1,11 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put } from '@nestjs/common'
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Put, Query } from '@nestjs/common'
 import { type AuthUser } from '../auth/auth-user.js'
 import { CurrentUser } from '../auth/current-user.decorator.js'
 import { RequireVerifiedEmail } from '../auth/require-verified-email.decorator.js'
+import { type Page } from '../common/page.js'
 import { RequireAnyFieldPipe } from '../common/require-any-field.pipe.js'
 import { CreatePostDto } from './create-post.dto.js'
+import { ListPostsQuery } from './list-posts.query.js'
 import { type PostResponse } from './post.js'
 import { PostsService } from './posts.service.js'
 import { SetReactionDto } from './set-reaction.dto.js'
@@ -17,6 +19,11 @@ export class PostsController {
   @RequireVerifiedEmail()
   createPost(@CurrentUser() user: AuthUser, @Body() body: CreatePostDto): Promise<PostResponse> {
     return this.postsService.createPost(user, { title: body.title, text: body.text, imagePath: body.imagePath ?? null })
+  }
+
+  @Get()
+  listPosts(@CurrentUser() user: AuthUser, @Query() query: ListPostsQuery): Promise<Page<PostResponse>> {
+    return this.postsService.listHotPosts(user, query.limit, query.cursor)
   }
 
   @Get(':id')

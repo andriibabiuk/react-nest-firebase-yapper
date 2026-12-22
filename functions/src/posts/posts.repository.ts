@@ -6,12 +6,13 @@ import {
   Firestore,
   type FirestoreDataConverter,
   GrpcStatus,
+  type Query,
   type QueryDocumentSnapshot,
   Timestamp,
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
 import { EMPTY_POST_COUNTS, postHotScore } from './hot-score.js'
-import { type PostCursor } from './post-cursor.js'
+import { type HotPostCursor, type PostCursor } from './post-cursor.js'
 import {
   type DeletedPost,
   type NewPost,
@@ -25,9 +26,9 @@ import {
 export const POSTS_COLLECTION = 'posts'
 const MAX_DELETE_ATTEMPTS = 5
 
-export interface PostsSlice {
+export interface PostsSlice<C = PostCursor> {
   posts: PostRecord[]
-  nextCursor: PostCursor | null
+  nextCursor: C | null
 }
 
 function isFailedPrecondition(error: unknown): boolean {
@@ -81,22 +82,42 @@ export class PostsRepository {
     return toPost(await this.doc(id).get())
   }
 
-  async findByAuthor(authorId: string, limit: number, cursor: PostCursor | null): Promise<PostsSlice> {
-    let query = this.collection()
-      .withConverter(postConverter)
-      .where('authorId', '==', authorId)
-      .orderBy('createdAt', 'desc')
-      .orderBy(FieldPath.documentId(), 'desc')
-    if (cursor) {
-      query = query.startAfter(cursor.createdAt, cursor.id)
-    }
-    const snapshot = await query.limit(limit + 1).get()
+  private async page<C>(
+    query: Query<PostDocument>,
+    limit: number,
+    after: unknown[] | null,
+    toCursor: (last: QueryDocumentSnapshot<PostDocument>) => C,
+  ): Promise<PostsSlice<C>> {
+    const snapshot = await (after ? query.startAfter(...after) : query).limit(limit + 1).get()
     const page = snapshot.docs.slice(0, limit)
     const last = page.at(-1)
     return {
       posts: page.map(toPost).filter((post) => post !== null),
-      nextCursor: snapshot.size > limit && last ? { createdAt: last.data().createdAt, id: last.id } : null,
+      nextCursor: snapshot.size > limit && last ? toCursor(last) : null,
     }
+  }
+
+  findByAuthor(authorId: string, limit: number, cursor: PostCursor | null): Promise<PostsSlice> {
+    const query = this.collection()
+      .withConverter(postConverter)
+      .where('authorId', '==', authorId)
+      .orderBy('createdAt', 'desc')
+      .orderBy(FieldPath.documentId(), 'desc')
+    return this.page(query, limit, cursor && [cursor.createdAt, cursor.id], (last) => ({
+      createdAt: last.data().createdAt,
+      id: last.id,
+    }))
+  }
+
+  findHot(limit: number, cursor: HotPostCursor | null): Promise<PostsSlice<HotPostCursor>> {
+    const query = this.collection()
+      .withConverter(postConverter)
+      .orderBy('hotScore', 'desc')
+      .orderBy(FieldPath.documentId(), 'desc')
+    return this.page(query, limit, cursor && [cursor.hotScore, cursor.id], (last) => ({
+      hotScore: last.data().hotScore,
+      id: last.id,
+    }))
   }
 
   async create(authorId: string, post: NewPost): Promise<PostRecord> {

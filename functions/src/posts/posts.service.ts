@@ -6,7 +6,7 @@ import { UploadedImageService } from '../uploads/uploaded-image.service.js'
 import { missingAuthorProfile, toAuthorProfile } from '../users/user-profile.mapper.js'
 import { UsersService } from '../users/users.service.js'
 import { type NewPost, type PostChanges, type PostMutationResult, type PostRecord, type PostResponse } from './post.js'
-import { decodePostCursor, encodePostCursor } from './post-cursor.js'
+import { decodeHotPostCursor, decodePostCursor, encodeHotPostCursor, encodePostCursor } from './post-cursor.js'
 import { POST_IMAGE_POLICY, POST_IMAGE_PROBLEM_MESSAGES, isOwnPostImagePath } from './post-image-policy.js'
 import { toPostResponse } from './post.mapper.js'
 import { type ReactionType } from './post-reaction.js'
@@ -24,6 +24,17 @@ function unwrap<T>(result: PostMutationResult<T>): T {
     case 'forbidden':
       throw new PostForbiddenException()
   }
+}
+
+function decodeCursor<C>(value: string | undefined, decode: (value: string) => C | null): C | null {
+  if (value === undefined) {
+    return null
+  }
+  const cursor = decode(value)
+  if (cursor === null) {
+    throw validationFailed([{ field: 'cursor', constraints: ['cursor must be a cursor returned by a previous page'] }])
+  }
+  return cursor
 }
 
 @Injectable()
@@ -57,12 +68,7 @@ export class PostsService {
     limit: number,
     cursorValue: string | undefined,
   ): Promise<Page<PostResponse>> {
-    const cursor = cursorValue === undefined ? null : decodePostCursor(cursorValue)
-    if (cursorValue !== undefined && cursor === null) {
-      throw validationFailed([
-        { field: 'cursor', constraints: ['cursor must be a cursor returned by a previous page'] },
-      ])
-    }
+    const cursor = decodeCursor(cursorValue, decodePostCursor)
     const [, slice] = await Promise.all([
       this.usersService.getPublicProfile(uid),
       this.postsRepository.findByAuthor(uid, limit, cursor),
@@ -70,6 +76,14 @@ export class PostsService {
     return {
       items: await this.toResponses(viewer.uid, slice.posts),
       nextCursor: slice.nextCursor === null ? null : encodePostCursor(slice.nextCursor),
+    }
+  }
+
+  async listHotPosts(viewer: AuthUser, limit: number, cursorValue: string | undefined): Promise<Page<PostResponse>> {
+    const slice = await this.postsRepository.findHot(limit, decodeCursor(cursorValue, decodeHotPostCursor))
+    return {
+      items: await this.toResponses(viewer.uid, slice.posts),
+      nextCursor: slice.nextCursor === null ? null : encodeHotPostCursor(slice.nextCursor),
     }
   }
 
