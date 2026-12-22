@@ -26,17 +26,32 @@ function withoutComment(items: Comment[], { id, parentId }: CommentRef): Comment
   })
 }
 
-export async function removeCommentFromCaches(queryClient: QueryClient, comment: CommentRef): Promise<void> {
-  const ids = comment.parentId ? [comment.id, comment.parentId] : [comment.id]
+async function updateCommentLists(
+  queryClient: QueryClient,
+  postId: string,
+  ids: string[],
+  updateItems: (items: Comment[]) => Comment[],
+): Promise<void> {
   const queryKeys = queryClient
     .getQueryCache()
-    .findAll({ queryKey: postQueryKey(comment.postId), predicate: (query) => containsComment(query, ids) })
+    .findAll({ queryKey: postQueryKey(postId), predicate: (query) => containsComment(query, ids) })
     .map((query) => query.queryKey)
   await Promise.all(queryKeys.map((queryKey) => queryClient.cancelQueries({ queryKey, exact: true })))
   for (const queryKey of queryKeys) {
     queryClient.setQueryData(queryKey, (data: unknown) => {
       if (!isCommentListData(data)) return data
-      return { ...data, pages: data.pages.map((page) => ({ ...page, items: withoutComment(page.items, comment) })) }
+      return { ...data, pages: data.pages.map((page) => ({ ...page, items: updateItems(page.items) })) }
     })
   }
+}
+
+export async function removeCommentFromCaches(queryClient: QueryClient, comment: CommentRef): Promise<void> {
+  const ids = comment.parentId ? [comment.id, comment.parentId] : [comment.id]
+  await updateCommentLists(queryClient, comment.postId, ids, (items) => withoutComment(items, comment))
+}
+
+export async function setCommentInCaches(queryClient: QueryClient, comment: Comment): Promise<void> {
+  await updateCommentLists(queryClient, comment.postId, [comment.id], (items) =>
+    items.map((item) => (item.id === comment.id ? comment : item)),
+  )
 }

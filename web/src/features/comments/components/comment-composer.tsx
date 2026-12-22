@@ -1,22 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { KeyboardEvent } from 'react'
-import { Controller, useForm } from 'react-hook-form'
-import { CharacterCounter } from '@/components/form/character-counter'
+import { useForm } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
-import { Textarea } from '@/components/ui/textarea'
+import { FieldError } from '@/components/ui/field'
 import { useAuth } from '@/features/auth/auth-context'
 import { needsEmailVerification } from '@/features/auth/email-verification'
 import type { PostRef } from '@/features/posts/post-cache'
-import { isEmailNotVerifiedError } from '@/features/posts/post-form-errors'
 import { isPostNotFoundError } from '@/features/posts/post-query'
-import { apiErrorMessage, apiValidationFields } from '@/lib/api'
-import { characterCount, isNearCharacterLimit } from '@/lib/character-count'
-import { COMMENT_TEXT_MAX_LENGTH, type CommentInput, type CommentValues, commentSchema } from '../comment-schema'
+import { setCommentFormErrors } from '../comment-form-errors'
+import { type CommentInput, type CommentValues, commentSchema } from '../comment-schema'
 import { useCreateComment } from '../create-comment-mutation'
-
-const TEXT_ID = 'comment-composer-text'
-const COUNTER_ID = `${TEXT_ID}-count`
+import { CommentTextField } from './comment-text-field'
 
 type CommentComposerProps = {
   post: PostRef
@@ -39,61 +32,30 @@ function CommentComposerForm({ post, onPostGone }: CommentComposerProps) {
       },
       onError: (error) => {
         if (isPostNotFoundError(error)) return
-        if (apiValidationFields(error).includes('text')) {
-          form.setError(
-            'text',
-            { message: `Comment must be 1 to ${String(COMMENT_TEXT_MAX_LENGTH)} characters.` },
-            { shouldFocus: true },
-          )
-          return
-        }
-        const message = isEmailNotVerifiedError(error)
-          ? 'Verify your email address before commenting.'
-          : apiErrorMessage(error, 'Could not post your comment. Please try again.')
-        form.setError('root', { message })
+        setCommentFormErrors(form.setError, error, {
+          emailNotVerified: 'Verify your email address before commenting.',
+          fallback: 'Could not post your comment. Please try again.',
+        })
       },
     })
   }
 
   const submit = form.handleSubmit(handleComment)
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
-    event.preventDefault()
+  const handleSubmitShortcut = () => {
     if (pending) return
     void submit()
   }
 
   return (
     <form noValidate aria-label="New comment" className="flex flex-col gap-3" onSubmit={(event) => void submit(event)}>
-      <Controller
-        name="text"
+      <CommentTextField
         control={form.control}
-        render={({ field, fieldState }) => {
-          const count = characterCount(field.value.trim())
-          const showCounter = isNearCharacterLimit(count, COMMENT_TEXT_MAX_LENGTH)
-          return (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor={TEXT_ID} className="sr-only">
-                Comment
-              </FieldLabel>
-              <Textarea
-                {...field}
-                id={TEXT_ID}
-                placeholder="Write a comment..."
-                readOnly={pending}
-                onKeyDown={handleKeyDown}
-                aria-invalid={fieldState.invalid}
-                aria-describedby={showCounter ? COUNTER_ID : undefined}
-                className="max-h-80 min-h-20 overflow-y-auto"
-              />
-              <div className="flex items-start gap-3 empty:hidden">
-                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                {showCounter && <CharacterCounter id={COUNTER_ID} count={count} maxLength={COMMENT_TEXT_MAX_LENGTH} />}
-              </div>
-            </Field>
-          )
-        }}
+        id="comment-composer-text"
+        label="Comment"
+        placeholder="Write a comment..."
+        readOnly={pending}
+        onSubmitShortcut={handleSubmitShortcut}
       />
       {errors.root?.message && <FieldError>{errors.root.message}</FieldError>}
       <div className="flex justify-end">
