@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { type PostAuthor, postQueryKey } from '@/features/posts/post-query'
-import { api } from '@/lib/api'
+import { ApiError, api } from '@/lib/api'
 
 export const POST_COMMENTS_PAGE_SIZE = 20
 
@@ -35,4 +35,8 @@ export function usePostComments(postId: string) {
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   })
+}
+
+export function isCommentNotFoundError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'COMMENT_NOT_FOUND'
 }

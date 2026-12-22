@@ -1,20 +1,27 @@
 import { Link } from 'react-router'
+import { useAuth } from '@/features/auth/auth-context'
 import { UserAvatar } from '@/features/avatars/components/user-avatar'
 import { PostTime } from '@/features/posts/components/post-time'
+import type { PostRef } from '@/features/posts/post-cache'
 import { userFullName } from '@/features/users/user-display'
 import { userPath } from '@/lib/paths'
 import { cn } from '@/lib/utils'
 import type { Comment } from '../comments-query'
+import { CommentActionsMenu } from './comment-actions-menu'
 
 const repliesLabel = (count: number) => (count === 1 ? '1 reply' : `${String(count)} replies`)
 
 type CommentItemProps = {
   comment: Comment
+  post: PostRef
+  onPostGone?: (post: PostRef) => void
 }
 
-export function CommentItem({ comment }: CommentItemProps) {
+export function CommentItem({ comment, post, onPostGone }: CommentItemProps) {
+  const { user } = useAuth()
   const { author } = comment
   const authorPath = userPath(author.uid)
+  const isAuthor = user?.uid === author.uid
 
   return (
     <article className="flex gap-3">
@@ -27,11 +34,14 @@ export function CommentItem({ comment }: CommentItemProps) {
         />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <header className="flex min-w-0 flex-col">
-          <Link to={authorPath} className="truncate text-sm leading-5 font-medium hover:underline">
-            {userFullName(author)}
-          </Link>
-          <PostTime createdAt={comment.createdAt} updatedAt={comment.updatedAt} />
+        <header className="flex min-w-0 items-start gap-2">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Link to={authorPath} className="truncate text-sm leading-5 font-medium hover:underline">
+              {userFullName(author)}
+            </Link>
+            <PostTime createdAt={comment.createdAt} updatedAt={comment.updatedAt} />
+          </div>
+          {isAuthor && <CommentActionsMenu comment={comment} post={post} onPostGone={onPostGone} />}
         </header>
         <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere">{comment.text}</p>
         {comment.repliesCount > 0 && (

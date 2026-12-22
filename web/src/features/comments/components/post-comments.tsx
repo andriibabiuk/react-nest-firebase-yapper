@@ -25,12 +25,8 @@ function PostCommentsSkeleton() {
   )
 }
 
-type PostCommentsContentProps = {
-  postId: string
-}
-
-function PostCommentsContent({ postId }: PostCommentsContentProps) {
-  const comments = usePostComments(postId)
+function PostCommentsContent({ post, onPostGone }: PostCommentsProps) {
+  const comments = usePostComments(post.id)
 
   const handleRetry = () => void comments.refetch()
 
@@ -55,7 +51,7 @@ function PostCommentsContent({ postId }: PostCommentsContentProps) {
       <ul className="flex flex-col gap-5">
         {items.map((comment) => (
           <li key={comment.id}>
-            <CommentItem comment={comment} />
+            <CommentItem comment={comment} post={post} onPostGone={onPostGone} />
           </li>
         ))}
       </ul>
@@ -72,7 +68,7 @@ export function PostComments({ post, onPostGone }: PostCommentsProps) {
         <span className="text-sm font-normal text-muted-foreground">{post.commentsCount}</span>
       </h2>
       <CommentComposer post={post} onPostGone={onPostGone} />
-      <PostCommentsContent postId={post.id} />
+      <PostCommentsContent post={post} onPostGone={onPostGone} />
     </section>
   )
 }
