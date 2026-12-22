@@ -34,7 +34,7 @@ export function PostDetail({ postId }: PostDetailProps) {
       ) : post.data ? (
         <>
           <PostCard post={post.data} titleAs="h1" onDeleted={handleDeleted} />
-          <PostComments postId={postId} commentsCount={post.data.commentsCount} />
+          <PostComments post={post.data} onPostGone={handleDeleted} />
         </>
       ) : post.isError ? (
         <div className="flex flex-col items-start gap-3 py-6">

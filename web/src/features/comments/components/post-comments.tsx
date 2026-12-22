@@ -1,15 +1,18 @@
 import { LoadMore } from '@/components/list/load-more'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
+import type { PostRef } from '@/features/posts/post-cache'
+import type { Post } from '@/features/posts/post-query'
 import { apiErrorMessage } from '@/lib/api'
 import { usePostComments } from '../comments-query'
+import { CommentComposer } from './comment-composer'
 import { CommentItem, CommentItemSkeleton } from './comment-item'
 
 const SKELETON_COUNT = 3
 
 type PostCommentsProps = {
-  postId: string
-  commentsCount: number
+  post: Post
+  onPostGone?: (post: PostRef) => void
 }
 
 function PostCommentsSkeleton() {
@@ -22,7 +25,11 @@ function PostCommentsSkeleton() {
   )
 }
 
-function PostCommentsContent({ postId }: Pick<PostCommentsProps, 'postId'>) {
+type PostCommentsContentProps = {
+  postId: string
+}
+
+function PostCommentsContent({ postId }: PostCommentsContentProps) {
   const comments = usePostComments(postId)
 
   const handleRetry = () => void comments.refetch()
@@ -57,14 +64,15 @@ function PostCommentsContent({ postId }: Pick<PostCommentsProps, 'postId'>) {
   )
 }
 
-export function PostComments({ postId, commentsCount }: PostCommentsProps) {
+export function PostComments({ post, onPostGone }: PostCommentsProps) {
   return (
     <section aria-labelledby="comments-title" className="flex flex-col gap-4 border-t pt-6">
       <h2 id="comments-title" className="flex items-baseline gap-2 font-heading text-lg font-semibold">
         Comments
-        <span className="text-sm font-normal text-muted-foreground">{commentsCount}</span>
+        <span className="text-sm font-normal text-muted-foreground">{post.commentsCount}</span>
       </h2>
-      <PostCommentsContent postId={postId} />
+      <CommentComposer post={post} onPostGone={onPostGone} />
+      <PostCommentsContent postId={post.id} />
     </section>
   )
 }
