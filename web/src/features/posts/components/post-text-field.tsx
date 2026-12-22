@@ -1,33 +1,11 @@
 import { type Control, Controller } from 'react-hook-form'
+import { CharacterCounter } from '@/components/form/character-counter'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import { characterCount, isNearCharacterLimit } from '@/lib/character-count'
 import { cn } from '@/lib/utils'
-import { characterCount, POST_FIELDS, type PostField, type PostInput, type PostValues } from '../post-schema'
-
-const COUNTER_THRESHOLD = 0.8
-
-type CharacterCounterProps = {
-  id: string
-  name: PostField
-  count: number
-}
-
-function CharacterCounter({ id, name, count }: CharacterCounterProps) {
-  const { maxLength } = POST_FIELDS[name]
-
-  return (
-    <p
-      id={id}
-      className={cn(
-        'ml-auto shrink-0 text-xs text-muted-foreground tabular-nums',
-        count > maxLength && 'text-destructive',
-      )}
-    >
-      {count}/{maxLength}
-    </p>
-  )
-}
+import { POST_FIELDS, type PostField, type PostInput, type PostValues } from '../post-schema'
 
 type PostTextFieldProps = {
   control: Control<PostInput, unknown, PostValues>
@@ -55,7 +33,8 @@ export function PostTextField({
       control={control}
       render={({ field, fieldState }) => {
         const count = characterCount(field.value.trim())
-        const showCounter = count >= POST_FIELDS[name].maxLength * COUNTER_THRESHOLD
+        const { label, maxLength } = POST_FIELDS[name]
+        const showCounter = isNearCharacterLimit(count, maxLength)
         const inputProps = {
           ...field,
           id: inputId,
@@ -66,12 +45,12 @@ export function PostTextField({
         return (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={inputId} className={cn(hideLabel && 'sr-only')}>
-              {POST_FIELDS[name].label}
+              {label}
             </FieldLabel>
             {multiline ? <Textarea {...inputProps} className="max-h-80 overflow-y-auto" /> : <Input {...inputProps} />}
             <div className="flex items-start gap-3 empty:hidden">
               {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-              {showCounter && <CharacterCounter id={counterId} name={name} count={count} />}
+              {showCounter && <CharacterCounter id={counterId} count={count} maxLength={maxLength} />}
             </div>
           </Field>
         )

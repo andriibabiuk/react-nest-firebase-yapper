@@ -1,13 +1,10 @@
 import type { UseFormSetError } from 'react-hook-form'
 import * as z from 'zod'
 import { apiValidationFields } from '@/lib/api'
+import { characterCount } from '@/lib/character-count'
 
 export const POST_TITLE_MAX_LENGTH = 120
 export const POST_TEXT_MAX_LENGTH = 5000
-
-export function characterCount(value: string): number {
-  return Array.from(value).length
-}
 
 function postFieldSchema(label: string, maxLength: number, emptyMessage: string) {
   return z
