@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { updateProfile, type User } from 'firebase/auth'
 import { setMeQueryData, updateMe } from '@/features/me/me-query'
+import { apiErrorMessage, isServerBusyError } from '@/lib/api'
 import { isNetworkError, isTooManyRequestsError } from './auth-errors'
 import { sendVerificationEmail } from './email-verification'
 
@@ -27,6 +28,7 @@ const STEP_FAILURE_MESSAGES: Record<SetupStep, string> = {
 function setupFailureMessage(step: SetupStep, error: unknown): string {
   const base = STEP_FAILURE_MESSAGES[step]
   if (isNetworkError(error)) return `${base} Check your connection and try again.`
+  if (isServerBusyError(error)) return `${base} ${apiErrorMessage(error, '')}`
   if (isTooManyRequestsError(error)) return `${base} Too many requests were made. Wait a few minutes and try again.`
   return `${base} Please try again.`
 }

@@ -48,6 +48,8 @@ function isErrorEnvelope(value: unknown): value is ErrorEnvelope {
 
 export const NETWORK_ERROR_MESSAGE = 'Unable to reach the server. Check your connection and try again.'
 
+export const SERVER_BUSY_MESSAGE = 'The server is busy. Please try again.'
+
 export const SESSION_ENDED_MESSAGE = 'Your session has ended. Please sign in again.'
 
 const SESSION_ENDED_AUTH_CODES = new Set<string>([
@@ -159,7 +161,12 @@ async function request<T>(method: HttpMethod, path: string, body?: unknown, opti
   return payload.data as T
 }
 
+export function isServerBusyError(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.code === 'UNAVAILABLE'
+}
+
 export function apiErrorMessage(error: unknown, fallback: string): string {
+  if (isServerBusyError(error)) return error.message || SERVER_BUSY_MESSAGE
   return error instanceof ApiError && error.code === 'NETWORK_ERROR' ? NETWORK_ERROR_MESSAGE : fallback
 }
 
