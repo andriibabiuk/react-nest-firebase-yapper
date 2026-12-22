@@ -33,6 +33,14 @@ const BOOK_CLUB_REMARKS = [
 ]
 const BOOK_CLUB_COMMENT_AUTHORS = ['daniel', 'sofia', 'maya']
 const BOOK_CLUB_COMMENT_COUNT = 25
+const BOOK_CLUB_REPLY_COUNT = 25
+const BOOK_CLUB_REPLIES = [
+  'Same here.',
+  'Chapter four changed my mind.',
+  'Bringing biscuits.',
+  'Who has the spare copy?',
+  'Can we start at seven?',
+]
 
 const POSTS = [
   {
@@ -142,7 +150,15 @@ const POSTS = [
     comments: Array.from({ length: BOOK_CLUB_COMMENT_COUNT }, (_, index) => ({
       author: BOOK_CLUB_COMMENT_AUTHORS[index % BOOK_CLUB_COMMENT_AUTHORS.length],
       text: `${BOOK_CLUB_REMARKS[index % BOOK_CLUB_REMARKS.length]} (#${index + 1})`,
-      replies: index === 0 ? [{ author: 'maya', text: 'Great, see you there.' }] : [],
+      replies:
+        index === 0
+          ? [{ author: 'maya', text: 'Great, see you there.' }]
+          : index === 1
+            ? Array.from({ length: BOOK_CLUB_REPLY_COUNT }, (_, replyIndex) => ({
+                author: BOOK_CLUB_COMMENT_AUTHORS[(replyIndex + 2) % BOOK_CLUB_COMMENT_AUTHORS.length],
+                text: `${BOOK_CLUB_REPLIES[replyIndex % BOOK_CLUB_REPLIES.length]} (reply ${replyIndex + 1})`,
+              }))
+            : [],
     })),
   },
 ]
