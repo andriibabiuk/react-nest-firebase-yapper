@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '@/features/auth/auth-context'
 import { UserAvatar } from '@/features/avatars/components/user-avatar'
@@ -11,15 +11,17 @@ import type { Comment } from '../comments-query'
 import { CommentActionsMenu } from './comment-actions-menu'
 import { CommentEditor } from './comment-editor'
 
-const repliesLabel = (count: number) => (count === 1 ? '1 reply' : `${String(count)} replies`)
+type CommentItemSize = 'default' | 'sm'
 
 type CommentItemProps = {
   comment: Comment
   post: PostRef
+  size?: CommentItemSize
   onPostGone?: (post: PostRef) => void
+  children?: ReactNode
 }
 
-export function CommentItem({ comment, post, onPostGone }: CommentItemProps) {
+export function CommentItem({ comment, post, size = 'default', onPostGone, children }: CommentItemProps) {
   const { user } = useAuth()
   const { author } = comment
   const authorPath = userPath(author.uid)
@@ -42,6 +44,7 @@ export function CommentItem({ comment, post, onPostGone }: CommentItemProps) {
           providerPhotoUrl={author.providerPhotoUrl}
           firstName={author.firstName}
           lastName={author.lastName}
+          size={size}
         />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -59,18 +62,20 @@ export function CommentItem({ comment, post, onPostGone }: CommentItemProps) {
         ) : (
           <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere">{comment.text}</p>
         )}
-        {comment.repliesCount > 0 && (
-          <p className="text-xs leading-4 text-muted-foreground">{repliesLabel(comment.repliesCount)}</p>
-        )}
+        {children}
       </div>
     </article>
   )
 }
 
-export function CommentItemSkeleton() {
+type CommentItemSkeletonProps = {
+  size?: CommentItemSize
+}
+
+export function CommentItemSkeleton({ size = 'default' }: CommentItemSkeletonProps) {
   return (
     <div className="flex gap-3">
-      <div className="size-8 shrink-0 animate-pulse rounded-full bg-muted" />
+      <div className={cn('shrink-0 animate-pulse rounded-full bg-muted', size === 'sm' ? 'size-6' : 'size-8')} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-col">
           <div className="flex h-5 items-center">

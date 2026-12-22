@@ -1,6 +1,6 @@
 import type { InfiniteData, Query, QueryClient } from '@tanstack/react-query'
 import { postQueryKey } from '@/features/posts/post-query'
-import type { Comment, CommentPage } from './comments-query'
+import { type Comment, type CommentPage, commentRepliesQueryKey } from './comments-query'
 
 export type CommentRef = Pick<Comment, 'id' | 'postId' | 'parentId'>
 
@@ -48,6 +48,8 @@ async function updateCommentLists(
 export async function removeCommentFromCaches(queryClient: QueryClient, comment: CommentRef): Promise<void> {
   const ids = comment.parentId ? [comment.id, comment.parentId] : [comment.id]
   await updateCommentLists(queryClient, comment.postId, ids, (items) => withoutComment(items, comment))
+  if (comment.parentId === null)
+    queryClient.removeQueries({ queryKey: commentRepliesQueryKey(comment.postId, comment.id) })
 }
 
 export async function setCommentInCaches(queryClient: QueryClient, comment: Comment): Promise<void> {

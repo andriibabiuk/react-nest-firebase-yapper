@@ -6,7 +6,8 @@ import type { Post } from '@/features/posts/post-query'
 import { apiErrorMessage } from '@/lib/api'
 import { usePostComments } from '../comments-query'
 import { CommentComposer } from './comment-composer'
-import { CommentItem, CommentItemSkeleton } from './comment-item'
+import { CommentItemSkeleton } from './comment-item'
+import { CommentThread } from './comment-thread'
 
 const SKELETON_COUNT = 3
 
@@ -51,7 +52,7 @@ function PostCommentsContent({ post, onPostGone }: PostCommentsProps) {
       <ul className="flex flex-col gap-5">
         {items.map((comment) => (
           <li key={comment.id}>
-            <CommentItem comment={comment} post={post} onPostGone={onPostGone} />
+            <CommentThread comment={comment} post={post} onPostGone={onPostGone} />
           </li>
         ))}
       </ul>
