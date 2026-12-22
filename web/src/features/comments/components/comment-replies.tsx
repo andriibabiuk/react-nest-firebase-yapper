@@ -12,10 +12,11 @@ type CommentRepliesProps = {
   id: string
   comment: Comment
   post: PostRef
+  onReply?: (reply: Comment) => void
   onPostGone?: (post: PostRef) => void
 }
 
-export function CommentReplies({ id, comment, post, onPostGone }: CommentRepliesProps) {
+export function CommentReplies({ id, comment, post, onReply, onPostGone }: CommentRepliesProps) {
   const replies = useCommentReplies(comment.postId, comment.id)
 
   const handleRetry = () => void replies.refetch()
@@ -47,7 +48,19 @@ export function CommentReplies({ id, comment, post, onPostGone }: CommentReplies
       <ul aria-label="Replies" className="flex flex-col gap-4">
         {items.map((reply) => (
           <li key={reply.id}>
-            <CommentItem comment={reply} post={post} size="sm" onPostGone={onPostGone} />
+            <CommentItem
+              comment={reply}
+              post={post}
+              size="sm"
+              onReply={
+                onReply
+                  ? () => {
+                      onReply(reply)
+                    }
+                  : undefined
+              }
+              onPostGone={onPostGone}
+            />
           </li>
         ))}
       </ul>

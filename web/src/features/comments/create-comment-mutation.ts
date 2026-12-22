@@ -1,7 +1,8 @@
 import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query'
-import { type PostRef, removePostFromCaches, updatePostInCaches } from '@/features/posts/post-cache'
+import { type PostRef, removePostFromCaches } from '@/features/posts/post-cache'
 import { isPostNotFoundError } from '@/features/posts/post-query'
 import { api } from '@/lib/api'
+import { addReplyToCaches, adjustPostCommentsCount } from './comment-cache'
 import type { CommentValues } from './comment-schema'
 import { type Comment, type CommentPage, postCommentsQueryKey } from './comments-query'
 
@@ -9,7 +10,14 @@ type UseCreateCommentOptions = {
   onPostGone?: (post: PostRef) => void
 }
 
-export function createComment(postId: string, values: CommentValues): Promise<Comment> {
+type NewComment = CommentValues & { parentId?: string }
+
+type CreateReplyInput = {
+  values: CommentValues
+  parentId: string
+}
+
+export function createComment(postId: string, values: NewComment): Promise<Comment> {
   return api.post<Comment>(`/posts/${encodeURIComponent(postId)}/comments`, values)
 }
 
@@ -28,11 +36,21 @@ export function useCreateComment(post: PostRef, { onPostGone }: UseCreateComment
       queryClient.setQueryData<InfiniteData<CommentPage>>(postCommentsQueryKey(post.id), (data) =>
         withNewComment(data, comment),
       )
-      await updatePostInCaches(queryClient, post.id, (current) => ({
-        ...current,
-        commentsCount: current.commentsCount + 1,
-      }))
+      await adjustPostCommentsCount(queryClient, post.id, 1)
     },
+    onError: async (error) => {
+      if (!isPostNotFoundError(error)) return
+      await removePostFromCaches(queryClient, post)
+      onPostGone?.(post)
+    },
+  })
+}
+
+export function useCreateReply(post: PostRef, { onPostGone }: UseCreateCommentOptions = {}) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ values, parentId }: CreateReplyInput) => createComment(post.id, { ...values, parentId }),
+    onSuccess: (reply) => addReplyToCaches(queryClient, reply),
     onError: async (error) => {
       if (!isPostNotFoundError(error)) return
       await removePostFromCaches(queryClient, post)

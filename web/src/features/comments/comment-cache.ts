@@ -1,4 +1,5 @@
 import type { InfiniteData, Query, QueryClient } from '@tanstack/react-query'
+import { updatePostInCaches } from '@/features/posts/post-cache'
 import { postQueryKey } from '@/features/posts/post-query'
 import { type Comment, type CommentPage, commentRepliesQueryKey } from './comments-query'
 
@@ -52,8 +53,48 @@ export async function removeCommentFromCaches(queryClient: QueryClient, comment:
     queryClient.removeQueries({ queryKey: commentRepliesQueryKey(comment.postId, comment.id) })
 }
 
-export async function setCommentInCaches(queryClient: QueryClient, comment: Comment): Promise<void> {
+export async function updateCommentInCaches(
+  queryClient: QueryClient,
+  comment: Pick<Comment, 'id' | 'postId'>,
+  update: (comment: Comment) => Comment,
+): Promise<void> {
   await updateCommentLists(queryClient, comment.postId, [comment.id], (items) =>
-    items.map((item) => (item.id === comment.id ? comment : item)),
+    items.map((item) => (item.id === comment.id ? update(item) : item)),
   )
+}
+
+export async function setCommentInCaches(queryClient: QueryClient, comment: Comment): Promise<void> {
+  await updateCommentInCaches(queryClient, comment, () => comment)
+}
+
+export async function adjustPostCommentsCount(queryClient: QueryClient, postId: string, delta: number): Promise<void> {
+  await updatePostInCaches(queryClient, postId, (post) => ({
+    ...post,
+    commentsCount: Math.max(post.commentsCount + delta, 0),
+  }))
+}
+
+export async function addReplyToCaches(queryClient: QueryClient, reply: Comment): Promise<void> {
+  if (reply.parentId === null) return
+  const queryKey = commentRepliesQueryKey(reply.postId, reply.parentId)
+  if (queryClient.getQueryData(queryKey)) await queryClient.cancelQueries({ queryKey, exact: true })
+  queryClient.setQueryData<CommentListData>(queryKey, (data) => {
+    const last = data?.pages.at(-1)
+    if (!data || !last || last.nextCursor !== null || last.items.some((item) => item.id === reply.id)) return data
+    return { ...data, pages: [...data.pages.slice(0, -1), { ...last, items: [...last.items, reply] }] }
+  })
+  await Promise.all([
+    updateCommentInCaches(queryClient, { id: reply.parentId, postId: reply.postId }, (thread) => ({
+      ...thread,
+      repliesCount: thread.repliesCount + 1,
+    })),
+    adjustPostCommentsCount(queryClient, reply.postId, 1),
+  ])
+}
+
+export async function removeDeletedComment(queryClient: QueryClient, comment: Comment): Promise<void> {
+  await Promise.all([
+    removeCommentFromCaches(queryClient, comment),
+    adjustPostCommentsCount(queryClient, comment.postId, -(1 + comment.repliesCount)),
+  ])
 }

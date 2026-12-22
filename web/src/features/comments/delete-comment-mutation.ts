@@ -1,8 +1,8 @@
-import { type QueryClient, useMutation, useQueryClient } from '@tanstack/react-query'
-import { type PostRef, removePostFromCaches, updatePostInCaches } from '@/features/posts/post-cache'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { type PostRef, removePostFromCaches } from '@/features/posts/post-cache'
 import { isPostNotFoundError } from '@/features/posts/post-query'
 import { ApiError, api, apiErrorMessage } from '@/lib/api'
-import { removeCommentFromCaches } from './comment-cache'
+import { removeDeletedComment } from './comment-cache'
 import { type Comment, isCommentNotFoundError } from './comments-query'
 
 type UseDeleteCommentOptions = {
@@ -17,17 +17,6 @@ export async function deleteComment(comment: Comment): Promise<Comment> {
     if (!isCommentNotFoundError(error)) throw error
   }
   return comment
-}
-
-export async function removeDeletedComment(queryClient: QueryClient, comment: Comment): Promise<void> {
-  const removed = 1 + comment.repliesCount
-  await Promise.all([
-    removeCommentFromCaches(queryClient, comment),
-    updatePostInCaches(queryClient, comment.postId, (current) => ({
-      ...current,
-      commentsCount: Math.max(current.commentsCount - removed, 0),
-    })),
-  ])
 }
 
 export function deleteCommentErrorMessage(error: unknown): string {
