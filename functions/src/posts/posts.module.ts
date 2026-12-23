@@ -11,5 +11,6 @@ import { UserPostsController } from './user-posts.controller.js'
   imports: [UsersModule, UploadsModule],
   controllers: [PostsController, UserPostsController],
   providers: [PostsRepository, PostReactionsRepository, PostsService],
+  exports: [PostsService],
 })
 export class PostsModule {}

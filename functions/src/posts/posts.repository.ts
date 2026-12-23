@@ -26,6 +26,7 @@ import { searchTokens } from './search-tokens.js'
 
 export const POSTS_COLLECTION = 'posts'
 const MAX_DELETE_ATTEMPTS = 5
+const AUTHOR_DELETE_PAGE_SIZE = 10
 const SEARCH_SCAN_BUDGET = 300
 const SEARCH_BATCH_SIZE = 100
 
@@ -247,5 +248,17 @@ export class PostsRepository {
       }
     }
     throw new Error(`Post ${id} kept changing while being deleted`)
+  }
+
+  async deleteByAuthor(authorId: string): Promise<number> {
+    const query = this.collection().where('authorId', '==', authorId).select().limit(AUTHOR_DELETE_PAGE_SIZE)
+    let deleted = 0
+    let page = await query.get()
+    while (!page.empty) {
+      const results = await Promise.all(page.docs.map((post) => this.delete(post.id, authorId)))
+      deleted += results.filter((result) => result.status === 'ok').length
+      page = await query.get()
+    }
+    return deleted
   }
 }

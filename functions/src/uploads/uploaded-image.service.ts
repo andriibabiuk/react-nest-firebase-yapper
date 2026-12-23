@@ -8,6 +8,7 @@ import {
 } from './uploaded-image-policy.js'
 
 const NOT_FOUND_STATUS = 404
+const DELETE_PAGE_SIZE = 25
 
 export type UploadedImageProblem = 'not-owned' | 'missing' | 'not-allowed'
 
@@ -46,6 +47,22 @@ export class UploadedImageService {
     } catch (error) {
       this.logger.warn(`Could not delete ${path}: ${error instanceof Error ? error.message : String(error)}`)
     }
+  }
+
+  async deleteAll(policy: UploadedImagePolicy, ownerId: string): Promise<number> {
+    let deleted = 0
+    let files = await this.listPage(policy.pathPrefix(ownerId))
+    while (files.length > 0) {
+      await Promise.all(files.map((file) => file.delete({ ignoreNotFound: true })))
+      deleted += files.length
+      files = await this.listPage(policy.pathPrefix(ownerId))
+    }
+    return deleted
+  }
+
+  private async listPage(prefix: string) {
+    const [files] = await this.storage.bucket().getFiles({ prefix, maxResults: DELETE_PAGE_SIZE, autoPaginate: false })
+    return files
   }
 
   private async readMetadata(path: string): Promise<UploadedFileMetadata | null> {

@@ -117,6 +117,14 @@ export class PostsService {
     await this.deleteImageQuietly(user.uid, deleted.imagePath)
   }
 
+  deleteUserPosts(uid: string): Promise<number> {
+    return this.postsRepository.deleteByAuthor(uid)
+  }
+
+  deleteUserImages(uid: string): Promise<number> {
+    return this.uploadedImages.deleteAll(POST_IMAGE_POLICY, uid)
+  }
+
   async setReaction(user: AuthUser, id: string, type: ReactionType): Promise<PostResponse> {
     const post = unwrap(await this.postReactionsRepository.set(id, user.uid, type))
     const authors = await this.usersService.getAuthorProfiles([post.authorId])

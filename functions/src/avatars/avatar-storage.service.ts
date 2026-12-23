@@ -19,6 +19,10 @@ export class AvatarStorage {
     return problem === null ? null : PROBLEM_MESSAGES[problem]
   }
 
+  deleteAll(uid: string): Promise<number> {
+    return this.uploadedImages.deleteAll(AVATAR_POLICY, uid)
+  }
+
   deleteQuietly(path: string): Promise<void> {
     return this.uploadedImages.deleteQuietly(path)
   }
