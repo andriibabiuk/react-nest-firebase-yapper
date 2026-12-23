@@ -164,6 +164,10 @@ async function request<T>(method: HttpMethod, path: string, body?: unknown, opti
   return payload.data as T
 }
 
+export function isRequestRejected(error: unknown): boolean {
+  return error instanceof ApiError && error.isClientError
+}
+
 export function isServerBusyError(error: unknown): error is ApiError {
   return error instanceof ApiError && error.code === 'UNAVAILABLE'
 }

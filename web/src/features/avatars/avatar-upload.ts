@@ -1,6 +1,7 @@
 import { type Me, updateMe } from '@/features/me/me-query'
 import { prepareImage } from '@/features/uploads/prepare-image'
 import { deleteStorageFileQuietly, uploadStorageFile } from '@/features/uploads/storage-upload'
+import { isRequestRejected } from '@/lib/api'
 import { AVATAR_POLICY, avatarStoragePath } from './avatar-policy'
 
 export type AvatarUploadStatus = { phase: 'preparing' } | { phase: 'uploading'; progress: number } | { phase: 'saving' }
@@ -27,7 +28,7 @@ export async function uploadAvatar({ uid, file, signal, onStatus }: UploadAvatar
   try {
     return await updateMe({ photoPath: path })
   } catch (error) {
-    await deleteStorageFileQuietly(path)
+    if (isRequestRejected(error)) await deleteStorageFileQuietly(path)
     throw error
   }
 }

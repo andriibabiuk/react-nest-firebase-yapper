@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { deleteStorageFileQuietly, uploadStorageFile } from '@/features/uploads/storage-upload'
 import { uploadErrorMessage } from '@/features/uploads/upload-errors'
-import { apiValidationFields } from '@/lib/api'
+import { apiValidationFields, isRequestRejected } from '@/lib/api'
 import { POST_IMAGE_REJECTED_MESSAGE, POST_IMAGE_UPLOAD_MESSAGES, postImageStoragePath } from './post-image-policy'
 
 export type PostSaveStatus = { phase: 'preparing' } | { phase: 'uploading'; progress: number } | { phase: 'saving' }
@@ -46,7 +46,7 @@ export async function saveWithPostImage<T>({
   try {
     return await save(imagePath)
   } catch (error) {
-    if (imagePath) await deleteStorageFileQuietly(imagePath)
+    if (imagePath && isRequestRejected(error)) await deleteStorageFileQuietly(imagePath)
     throw error
   }
 }
