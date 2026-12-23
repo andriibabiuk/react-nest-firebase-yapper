@@ -1,4 +1,5 @@
 import type { InfiniteData, Query, QueryClient, QueryKey } from '@tanstack/react-query'
+import { feedQueryKey } from './feed-query'
 import { type Post, postQueryKey } from './post-query'
 import { type PostPage, userPostsQueryKey } from './user-posts-query'
 
@@ -56,6 +57,22 @@ async function writePost(
     items.map((item) => (item.id === id ? (update(item) ?? item) : item)),
   )
   return true
+}
+
+export async function addPostToFeed(queryClient: QueryClient, post: Post): Promise<void> {
+  await queryClient.cancelQueries({ queryKey: feedQueryKey, exact: true })
+  if (!queryClient.getQueryData(feedQueryKey)) {
+    void queryClient.invalidateQueries({ queryKey: feedQueryKey, exact: true })
+    return
+  }
+  queryClient.setQueryData<PostListData>(feedQueryKey, (data) => {
+    if (!data) return data
+    const [first, ...rest] = data.pages.map((page) => ({
+      ...page,
+      items: page.items.filter((item) => item.id !== post.id),
+    }))
+    return { ...data, pages: [{ ...first, items: [post, ...first.items] }, ...rest] }
+  })
 }
 
 export async function removePostFromCaches(queryClient: QueryClient, { id, author }: PostRef): Promise<void> {
