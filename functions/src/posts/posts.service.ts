@@ -121,6 +121,10 @@ export class PostsService {
     return this.postsRepository.deleteByAuthor(uid)
   }
 
+  deleteUserReactions(uid: string): Promise<number> {
+    return this.postReactionsRepository.deleteByUser(uid)
+  }
+
   deleteUserImages(uid: string): Promise<number> {
     return this.uploadedImages.deleteAll(POST_IMAGE_POLICY, uid)
   }

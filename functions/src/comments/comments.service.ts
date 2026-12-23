@@ -84,6 +84,10 @@ export class CommentsService {
     unwrap(await this.commentsRepository.delete(postId, commentId, user.uid))
   }
 
+  deleteUserComments(uid: string): Promise<number> {
+    return this.commentsRepository.deleteByAuthor(uid)
+  }
+
   private async toPage(slice: CommentsSlice): Promise<Page<CommentResponse>> {
     return {
       items: await this.withAuthors(slice.comments),

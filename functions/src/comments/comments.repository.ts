@@ -10,6 +10,7 @@ import {
   type Transaction,
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
+import { queryPages } from '../firebase/query-pages.js'
 import { postHotScore } from '../posts/hot-score.js'
 import { type PostCounts, type PostDocument } from '../posts/post.js'
 import { type PostCursor } from '../posts/post-cursor.js'
@@ -19,6 +20,11 @@ import { type CommentDocument, type CommentResult, type CommentRecord, type Comm
 const COMMENTS_COLLECTION = 'comments'
 const MAX_TRANSACTION_WRITES = 500
 const MAX_DELETABLE_REPLIES = MAX_TRANSACTION_WRITES - 2
+const AUTHOR_DELETE_PAGE_SIZE = 20
+
+type LargeThreadMode = 'refuse' | 'trim'
+
+type CommentKind = 'reply' | 'top-level'
 
 type OwnCommentCheck = CommentResult<{ post: PostDocument; comment: CommentDocument }>
 
@@ -251,13 +257,61 @@ export class CommentsRepository {
     if (!isValidDocumentId(commentId)) {
       return (await this.postExists(postId)) ? { status: 'comment-not-found' } : { status: 'post-not-found' }
     }
-    return this.firestore.runTransaction(async (transaction): Promise<CommentResult<null>> => {
+    const result = await this.deleteOrTrim(postId, commentId, authorId, 'refuse')
+    return result.status === 'ok' ? { status: 'ok', value: null } : result
+  }
+
+  async deleteByAuthor(authorId: string): Promise<number> {
+    const replies = await this.deletePagesByAuthor(authorId, 'reply')
+    const topLevel = await this.deletePagesByAuthor(authorId, 'top-level')
+    return replies + topLevel
+  }
+
+  private async deletePagesByAuthor(authorId: string, kind: CommentKind): Promise<number> {
+    const query = this.firestore
+      .collectionGroup(COMMENTS_COLLECTION)
+      .withConverter(commentConverter)
+      .where('authorId', '==', authorId)
+    let deleted = 0
+    for await (const page of queryPages(query, AUTHOR_DELETE_PAGE_SIZE)) {
+      const comments = page
+        .filter((snapshot) => (snapshot.data().parentId === null) === (kind === 'top-level'))
+        .map(toComment)
+        .filter((comment) => comment !== null)
+      const groups = kind === 'reply' ? [...Map.groupBy(comments, (comment) => comment.postId).values()] : [comments]
+      const counts = await Promise.all(groups.map((group) => this.deleteInOrder(group)))
+      deleted += counts.reduce((total, count) => total + count, 0)
+    }
+    return deleted
+  }
+
+  private async deleteInOrder(comments: CommentRecord[]): Promise<number> {
+    let deleted = 0
+    for (const comment of comments) {
+      let result = await this.deleteOrTrim(comment.postId, comment.id, comment.authorId, 'trim')
+      while (result.status === 'ok' && !result.value.deleted) {
+        result = await this.deleteOrTrim(comment.postId, comment.id, comment.authorId, 'trim')
+      }
+      deleted += result.status === 'ok' ? 1 : 0
+    }
+    return deleted
+  }
+
+  private deleteOrTrim(
+    postId: string,
+    commentId: string,
+    authorId: string,
+    largeThreadMode: LargeThreadMode,
+  ): Promise<CommentResult<{ deleted: boolean }>> {
+    return this.firestore.runTransaction(async (transaction): Promise<CommentResult<{ deleted: boolean }>> => {
       const check = await this.readOwnComment(transaction, postId, commentId, authorId)
       if (check.status !== 'ok') {
         return check
       }
       const { post, comment } = check.value
-      let removed = 1
+      const commentRef = this.comments(postId).doc(commentId)
+      let deleted = true
+      let removedReplies = 0
       if (comment.parentId === null) {
         const replies = await transaction.get(
           this.comments(postId)
@@ -265,13 +319,15 @@ export class CommentsRepository {
             .select()
             .limit(MAX_DELETABLE_REPLIES + 1),
         )
-        if (replies.size > MAX_DELETABLE_REPLIES) {
+        deleted = replies.size <= MAX_DELETABLE_REPLIES
+        if (!deleted && largeThreadMode === 'refuse') {
           return { status: 'thread-too-large', maxReplies: MAX_DELETABLE_REPLIES }
         }
-        for (const reply of replies.docs) {
+        const removable = replies.docs.slice(0, MAX_DELETABLE_REPLIES)
+        for (const reply of removable) {
           transaction.delete(reply.ref)
         }
-        removed += replies.size
+        removedReplies = removable.length
       } else {
         const threadRef = this.commentRef(postId, comment.parentId)
         const thread = (await transaction.get(threadRef)).data()
@@ -282,14 +338,18 @@ export class CommentsRepository {
       const counts: PostCounts = {
         likesCount: post.likesCount,
         dislikesCount: post.dislikesCount,
-        commentsCount: Math.max(post.commentsCount - removed, 0),
+        commentsCount: Math.max(post.commentsCount - removedReplies - (deleted ? 1 : 0), 0),
       }
-      transaction.delete(this.comments(postId).doc(commentId))
+      if (deleted) {
+        transaction.delete(commentRef)
+      } else {
+        transaction.update(commentRef, { repliesCount: Math.max(comment.repliesCount - removedReplies, 0) })
+      }
       transaction.update(this.firestore.collection(POSTS_COLLECTION).doc(postId), {
         commentsCount: counts.commentsCount,
         hotScore: postHotScore(counts, post.createdAt),
       })
-      return { status: 'ok', value: null }
+      return { status: 'ok', value: { deleted } }
     })
   }
 }

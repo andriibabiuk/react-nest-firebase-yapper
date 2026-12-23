@@ -7,12 +7,14 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
+import { queryPages } from '../firebase/query-pages.js'
 import { postHotScore } from './hot-score.js'
 import { type PostCounts, type PostMutationResult, type PostRecord } from './post.js'
 import { type ReactionDocument, type ReactionType } from './post-reaction.js'
 import { POSTS_COLLECTION, postConverter, toPostRecord } from './posts.repository.js'
 
 const REACTIONS_COLLECTION = 'reactions'
+const USER_DELETE_PAGE_SIZE = 20
 
 const COUNT_FIELDS: Record<ReactionType, 'likesCount' | 'dislikesCount'> = {
   like: 'likesCount',
@@ -111,5 +113,16 @@ export class PostReactionsRepository {
       }
       return { status: 'ok', value: toPostRecord(postId, { ...post, ...counts, hotScore: score }) }
     })
+  }
+
+  async deleteByUser(uid: string): Promise<number> {
+    const query = this.firestore.collectionGroup(REACTIONS_COLLECTION).where('uid', '==', uid).select()
+    let deleted = 0
+    for await (const reactions of queryPages(query, USER_DELETE_PAGE_SIZE)) {
+      const postIds = reactions.map((reaction) => reaction.ref.parent.parent?.id).filter((id) => id !== undefined)
+      const results = await Promise.all(postIds.map((postId) => this.set(postId, uid, null)))
+      deleted += results.filter((result) => result.status === 'ok').length
+    }
+    return deleted
   }
 }
