@@ -26,6 +26,8 @@ import { searchTokens } from './search-tokens.js'
 
 export const POSTS_COLLECTION = 'posts'
 const MAX_DELETE_ATTEMPTS = 5
+const SEARCH_SCAN_BUDGET = 300
+const SEARCH_BATCH_SIZE = 100
 
 export interface PostsSlice<C = PostCursor> {
   posts: PostRecord[]
@@ -62,6 +64,14 @@ export function toPostRecord(id: string, data: PostDocument): PostRecord {
 function toPost(snapshot: DocumentSnapshot<PostDocument>): PostRecord | null {
   const data = snapshot.data()
   return data ? toPostRecord(snapshot.id, data) : null
+}
+
+function toPostCursor(snapshot: QueryDocumentSnapshot<PostDocument>): PostCursor {
+  return { createdAt: snapshot.data().createdAt, id: snapshot.id }
+}
+
+function longestFirst(terms: readonly string[]): string[] {
+  return terms.toSorted((a, b) => Array.from(b).length - Array.from(a).length)
 }
 
 @Injectable()
@@ -104,10 +114,7 @@ export class PostsRepository {
       .where('authorId', '==', authorId)
       .orderBy('createdAt', 'desc')
       .orderBy(FieldPath.documentId(), 'desc')
-    return this.page(query, limit, cursor && [cursor.createdAt, cursor.id], (last) => ({
-      createdAt: last.data().createdAt,
-      id: last.id,
-    }))
+    return this.page(query, limit, cursor && [cursor.createdAt, cursor.id], toPostCursor)
   }
 
   findHot(limit: number, cursor: HotPostCursor | null): Promise<PostsSlice<HotPostCursor>> {
@@ -119,6 +126,43 @@ export class PostsRepository {
       hotScore: last.data().hotScore,
       id: last.id,
     }))
+  }
+
+  async search(terms: readonly string[], limit: number, cursor: PostCursor | null): Promise<PostsSlice> {
+    if (terms.length === 0) {
+      return { posts: [], nextCursor: null }
+    }
+    const [queriedTerm, ...otherTerms] = longestFirst(terms)
+    const query = this.collection()
+      .withConverter(postConverter)
+      .where('searchTokens', 'array-contains', queriedTerm)
+      .orderBy('createdAt', 'desc')
+      .orderBy(FieldPath.documentId(), 'desc')
+    const matches: QueryDocumentSnapshot<PostDocument>[] = []
+    let scanned = 0
+    let after = cursor
+    let exhausted = false
+    while (!exhausted && matches.length <= limit && scanned < SEARCH_SCAN_BUDGET) {
+      const batchSize = Math.min(scanned === 0 ? limit + 1 : SEARCH_BATCH_SIZE, SEARCH_SCAN_BUDGET - scanned)
+      const { docs } = await (after ? query.startAfter(after.createdAt, after.id) : query).limit(batchSize).get()
+      for (const doc of docs) {
+        const tokens = new Set(doc.data().searchTokens)
+        if (otherTerms.every((term) => tokens.has(term))) {
+          matches.push(doc)
+        }
+      }
+      const lastScanned = docs.at(-1)
+      after = lastScanned ? toPostCursor(lastScanned) : after
+      scanned += docs.length
+      exhausted = docs.length < batchSize
+    }
+    const page = matches.slice(0, limit)
+    const posts = page.map((doc) => toPostRecord(doc.id, doc.data()))
+    const lastMatch = page.at(-1)
+    if (matches.length > limit && lastMatch) {
+      return { posts, nextCursor: toPostCursor(lastMatch) }
+    }
+    return { posts, nextCursor: exhausted ? null : after }
   }
 
   async create(authorId: string, post: NewPost): Promise<PostRecord> {

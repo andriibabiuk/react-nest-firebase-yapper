@@ -8,6 +8,7 @@ import { CreatePostDto } from './create-post.dto.js'
 import { ListPostsQuery } from './list-posts.query.js'
 import { type PostResponse } from './post.js'
 import { PostsService } from './posts.service.js'
+import { SearchPostsQuery } from './search-posts.query.js'
 import { SetReactionDto } from './set-reaction.dto.js'
 import { UpdatePostDto } from './update-post.dto.js'
 
@@ -24,6 +25,11 @@ export class PostsController {
   @Get()
   listPosts(@CurrentUser() user: AuthUser, @Query() query: ListPostsQuery): Promise<Page<PostResponse>> {
     return this.postsService.listHotPosts(user, query.limit, query.cursor)
+  }
+
+  @Get('search')
+  searchPosts(@CurrentUser() user: AuthUser, @Query() query: SearchPostsQuery): Promise<Page<PostResponse>> {
+    return this.postsService.searchPosts(user, query.q, query.limit, query.cursor)
   }
 
   @Get(':id')

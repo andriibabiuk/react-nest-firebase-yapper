@@ -14,6 +14,7 @@ import { PostReactionsRepository } from './post-reactions.repository.js'
 import { PostForbiddenException } from './post-forbidden.exception.js'
 import { PostNotFoundException } from './post-not-found.exception.js'
 import { PostsRepository } from './posts.repository.js'
+import { searchQueryTerms } from './search-tokens.js'
 
 function unwrap<T>(result: PostMutationResult<T>): T {
   switch (result.status) {
@@ -84,6 +85,20 @@ export class PostsService {
     return {
       items: await this.toResponses(viewer.uid, slice.posts),
       nextCursor: slice.nextCursor === null ? null : encodeHotPostCursor(slice.nextCursor),
+    }
+  }
+
+  async searchPosts(
+    viewer: AuthUser,
+    q: string,
+    limit: number,
+    cursorValue: string | undefined,
+  ): Promise<Page<PostResponse>> {
+    const cursor = decodeCursor(cursorValue, decodePostCursor)
+    const slice = await this.postsRepository.search(searchQueryTerms(q), limit, cursor)
+    return {
+      items: await this.toResponses(viewer.uid, slice.posts),
+      nextCursor: slice.nextCursor === null ? null : encodePostCursor(slice.nextCursor),
     }
   }
 
