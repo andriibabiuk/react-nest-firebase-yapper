@@ -3,7 +3,6 @@ import { AppLayout, AppLayoutFallback } from '@/components/layout/app-layout'
 import { ProtectedLayout } from '@/components/layout/protected-layout'
 import { GuestOnly, RequireAuth } from '@/features/auth/route-guards'
 import { paths } from '@/lib/paths'
-import { HomePage } from '@/pages/home-page'
 import { NotFoundPage } from '@/pages/not-found-page'
 import { RootErrorPage, RouteErrorPage } from '@/pages/route-error-page'
 
@@ -46,7 +45,12 @@ export const router = createBrowserRouter([
               {
                 Component: ProtectedLayout,
                 children: [
-                  { index: true, Component: HomePage },
+                  {
+                    index: true,
+                    lazy: {
+                      Component: async () => (await import('@/pages/home-page')).HomePage,
+                    },
+                  },
                   {
                     path: paths.settings,
                     lazy: {

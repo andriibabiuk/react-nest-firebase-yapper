@@ -32,5 +32,21 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/, priority: 4 },
+            { name: 'router', test: /node_modules[\\/]react-router[\\/]/, priority: 3 },
+            { name: 'query', test: /node_modules[\\/]@tanstack[\\/]/, priority: 2 },
+            {
+              name: 'firebase',
+              test: /node_modules[\\/](?:@firebase[\\/](?!storage[\\/])|firebase[\\/](?:app|auth)[\\/]|idb[\\/])/,
+              priority: 1,
+            },
+          ],
+        },
+      },
+    },
   },
 })

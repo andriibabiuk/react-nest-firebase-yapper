@@ -1,10 +1,8 @@
 import { type FirebaseOptions, initializeApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth } from 'firebase/auth'
-import { connectStorageEmulator, getStorage } from 'firebase/storage'
 
-const EMULATOR_HOST = '127.0.0.1'
+export const EMULATOR_HOST = '127.0.0.1'
 const AUTH_EMULATOR_PORT = 9099
-const STORAGE_EMULATOR_PORT = 9199
 
 const env = import.meta.env
 
@@ -47,9 +45,7 @@ export const emulatorsEnabled = env.VITE_USE_EMULATORS === 'true' && isLocalHost
 
 export const firebaseApp = initializeApp(readFirebaseConfig())
 export const auth = getAuth(firebaseApp)
-export const storage = getStorage(firebaseApp)
 
 if (emulatorsEnabled) {
   connectAuthEmulator(auth, `http://${EMULATOR_HOST}:${String(AUTH_EMULATOR_PORT)}`)
-  connectStorageEmulator(storage, EMULATOR_HOST, STORAGE_EMULATOR_PORT)
 }
