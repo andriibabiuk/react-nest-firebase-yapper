@@ -120,6 +120,10 @@ export class UsersRepository {
     return this.getExisting(uid)
   }
 
+  async delete(uid: string): Promise<void> {
+    await this.doc(uid).delete()
+  }
+
   private async getExisting(uid: string): Promise<UserProfile> {
     const profile = await this.findById(uid)
     if (!profile) {

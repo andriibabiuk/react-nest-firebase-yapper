@@ -64,6 +64,10 @@ export class UsersService {
     })
   }
 
+  deleteProfile(uid: string): Promise<void> {
+    return this.usersRepository.delete(uid)
+  }
+
   async getPublicProfile(uid: string): Promise<PublicUserProfile> {
     const profile = await this.usersRepository.findById(uid)
     if (!profile) {
