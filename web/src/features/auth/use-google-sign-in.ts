@@ -1,11 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
-import { getRedirectResult, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from 'firebase/auth'
+import { getRedirectResult, signInWithPopup, signInWithRedirect } from 'firebase/auth'
 import { useEffect, useState } from 'react'
 import { auth } from '@/lib/firebase'
 import { googleSignInErrorMessage, isPopupBlockedError } from './auth-errors'
-
-const googleProvider = new GoogleAuthProvider()
-googleProvider.setCustomParameters({ prompt: 'select_account' })
+import { googleProvider } from './auth-providers'
 
 let redirectErrorResult: Promise<unknown> | null = null
 
