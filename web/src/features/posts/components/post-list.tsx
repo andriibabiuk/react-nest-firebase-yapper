@@ -52,17 +52,21 @@ export function PostList({ query, posts, emptyMessage, loadMoreLabel }: PostList
     )
   }
 
-  if (posts.length === 0) return <p className="text-sm text-muted-foreground">{emptyMessage}</p>
+  if (posts.length === 0 && !query.hasNextPage) {
+    return <p className="text-sm wrap-anywhere text-muted-foreground">{emptyMessage}</p>
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-4">
-        {posts.map((post) => (
-          <li key={post.id}>
-            <PostCard post={post} titleAs="h3" linkTitle />
-          </li>
-        ))}
-      </ul>
+      {posts.length > 0 && (
+        <ul className="flex flex-col gap-4">
+          {posts.map((post) => (
+            <li key={post.id}>
+              <PostCard post={post} titleAs="h3" linkTitle />
+            </li>
+          ))}
+        </ul>
+      )}
       <LoadMore query={query} errorMessage="Could not load more posts. Please try again." label={loadMoreLabel} />
     </div>
   )

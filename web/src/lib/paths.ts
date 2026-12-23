@@ -4,6 +4,7 @@ export const paths = {
   signUp: '/sign-up',
   forgotPassword: '/forgot-password',
   settings: '/settings',
+  search: '/search',
   user: '/users/:id',
   post: '/posts/:id',
 } as const
