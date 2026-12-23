@@ -9,13 +9,19 @@ import { FieldError, FieldGroup } from '@/components/ui/field'
 import { SESSION_ENDED_MESSAGE } from '@/lib/api'
 import { auth } from '@/lib/firebase'
 import { paths } from '@/lib/paths'
-import { useAuth } from '../auth-context'
+import { type SignInNotice, useAuth } from '../auth-context'
 import { signInErrorMessage } from '../auth-errors'
 import { emailSchema } from '../auth-schemas'
 import { emailFromState } from '../password-reset'
 import { REDIRECT_PARAM, withRedirect } from '../redirect'
 import { useGoogleSignIn } from '../use-google-sign-in'
 import { GoogleSignIn } from './google-sign-in'
+
+const SIGN_IN_NOTICES: Record<SignInNotice, string> = {
+  'session-ended': SESSION_ENDED_MESSAGE,
+  'account-deleted': 'Your account has been deleted.',
+  'account-deletion-incomplete': 'Your account could not be fully deleted. Sign in again and delete it to finish.',
+}
 
 const signInSchema = z.object({
   email: emailSchema,
@@ -34,7 +40,7 @@ export function SignInForm() {
   const { isSubmitting, errors } = form.formState
   const email = useWatch({ control: form.control, name: 'email' })
   const google = useGoogleSignIn()
-  const { sessionEnded } = useAuth()
+  const { signInNotice } = useAuth()
 
   const handleSignIn = async (values: SignInValues) => {
     try {
@@ -46,9 +52,9 @@ export function SignInForm() {
 
   return (
     <FieldGroup>
-      {sessionEnded && (
+      {signInNotice && (
         <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-          {SESSION_ENDED_MESSAGE}
+          {SIGN_IN_NOTICES[signInNotice]}
         </p>
       )}
       <GoogleSignIn google={google} disabled={isSubmitting} />

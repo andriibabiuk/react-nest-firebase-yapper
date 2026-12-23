@@ -25,6 +25,10 @@ export function updateMe(changes: MeChanges): Promise<Me> {
   return api.patch<Me>('/me', changes)
 }
 
+export function deleteMe(): Promise<void> {
+  return api.del('/me', { endSessionOnUnauthorized: false })
+}
+
 export async function setMeQueryData(queryClient: QueryClient, me: Me): Promise<void> {
   const queryKey = meQueryKey(me.uid)
   await queryClient.cancelQueries({ queryKey })

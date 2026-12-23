@@ -1,3 +1,4 @@
+import { DeleteAccountSection } from '@/features/settings/components/delete-account-section'
 import { PasswordSection } from '@/features/settings/components/password-section'
 import { ProfileSection } from '@/features/settings/components/profile-section'
 
@@ -10,6 +11,7 @@ export function SettingsPage() {
       </header>
       <ProfileSection />
       <PasswordSection />
+      <DeleteAccountSection />
     </div>
   )
 }

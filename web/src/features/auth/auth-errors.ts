@@ -135,6 +135,34 @@ export function passwordChangeError(error: unknown): PasswordChangeError {
   return { field: 'root', message: authErrorMessage(error, {}, 'Could not change your password. Please try again.') }
 }
 
+export type ReauthenticationError = {
+  field: 'password' | 'root'
+  message: string
+}
+
+const WRONG_PASSWORD_CODES = new Set<string>([
+  AuthErrorCodes.INVALID_LOGIN_CREDENTIALS,
+  AuthErrorCodes.INVALID_PASSWORD,
+])
+
+const REAUTHENTICATION_MESSAGES: ErrorMessages = {
+  [AuthErrorCodes.POPUP_BLOCKED]: 'Your browser blocked the Google window. Allow pop-ups and try again.',
+  [AuthErrorCodes.USER_MISMATCH]: 'Choose the Google account you use to sign in to Yapper.',
+  [AuthErrorCodes.USER_DISABLED]: ACCOUNT_DISABLED_MESSAGE,
+}
+
+export function reauthenticationError(error: unknown, method: 'password' | 'google'): ReauthenticationError | null {
+  const code = firebaseErrorCode(error)
+  if (code !== undefined && method === 'google' && SILENT_GOOGLE_ERROR_CODES.has(code)) return null
+  if (code !== undefined && method === 'password' && WRONG_PASSWORD_CODES.has(code)) {
+    return { field: 'password', message: 'Incorrect password.' }
+  }
+  return {
+    field: 'root',
+    message: authErrorMessage(error, REAUTHENTICATION_MESSAGES, 'Could not confirm your identity. Please try again.'),
+  }
+}
+
 export function verificationCheckErrorMessage(error: unknown): string {
   return authErrorMessage(error, {}, 'Could not check your verification status. Please try again.')
 }

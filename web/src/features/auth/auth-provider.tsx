@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { onIdTokenChanged, signOut } from 'firebase/auth'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { onSessionEnded } from '@/lib/api'
 import { auth } from '@/lib/firebase'
-import { AuthContext, type AuthState } from './auth-context'
+import { isDeletingAccount } from './account-deletion'
+import { AuthContext, type AuthState, type SignInNotice } from './auth-context'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -11,7 +12,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user: null,
     emailVerified: false,
     loading: true,
-    sessionEnded: false,
+    signInNotice: null,
   })
   const lastUid = useRef<string | null | undefined>(undefined)
 
@@ -27,21 +28,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           user,
           emailVerified: user?.emailVerified ?? false,
           loading: false,
-          sessionEnded: user ? false : current.sessionEnded,
+          signInNotice: user ? null : current.signInNotice,
         }))
       }),
     [queryClient],
   )
 
+  const endSession = useCallback(
+    async (notice: SignInNotice) => {
+      setState((current) => ({ ...current, signInNotice: notice }))
+      try {
+        await signOut(auth)
+      } finally {
+        queryClient.clear()
+      }
+    },
+    [queryClient],
+  )
+
   useEffect(() => {
     const handleSessionEnded = () => {
-      setState((current) => ({ ...current, sessionEnded: true }))
-      void signOut(auth).finally(() => {
-        queryClient.clear()
-      })
+      if (isDeletingAccount(queryClient)) return
+      void endSession('session-ended')
     }
     return onSessionEnded(handleSessionEnded)
-  }, [queryClient])
+  }, [queryClient, endSession])
 
-  return <AuthContext value={state}>{children}</AuthContext>
+  return <AuthContext value={{ ...state, endSession }}>{children}</AuthContext>
 }

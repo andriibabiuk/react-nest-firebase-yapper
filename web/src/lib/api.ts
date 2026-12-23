@@ -27,6 +27,7 @@ type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export type RequestOptions = {
   signal?: AbortSignal
   headers?: HeadersInit
+  endSessionOnUnauthorized?: boolean
 }
 
 type ErrorEnvelope = {
@@ -136,9 +137,10 @@ async function send(
 }
 
 async function request<T>(method: HttpMethod, path: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
+  const { endSessionOnUnauthorized = true } = options
   let token = await getIdToken()
   let response = await send(method, path, body, options, token)
-  if (response.status === 401 && token) {
+  if (response.status === 401 && token && endSessionOnUnauthorized) {
     token = await getIdToken(true)
     response = await send(method, path, body, options, token)
   }
@@ -148,7 +150,8 @@ async function request<T>(method: HttpMethod, path: string, body?: unknown, opti
   if (!response.ok) {
     if (isErrorEnvelope(payload)) {
       const { code, message, details } = payload.error
-      if (response.status === 401 && code === 'UNAUTHENTICATED' && token) throw sessionEnded()
+      if (response.status === 401 && code === 'UNAUTHENTICATED' && token && endSessionOnUnauthorized)
+        throw sessionEnded()
       throw new ApiError(response.status, code, message, details)
     }
     throw new ApiError(response.status, 'HTTP_ERROR', `Request failed with HTTP ${String(response.status)}`)
