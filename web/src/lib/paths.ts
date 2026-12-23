@@ -13,6 +13,10 @@ export function userPath(id: string): string {
   return `/users/${encodeURIComponent(id)}`
 }
 
+export function searchPath(q: string): string {
+  return `/search?${new URLSearchParams({ q }).toString()}`
+}
+
 export function postPath(id: string): string {
   return `/posts/${encodeURIComponent(id)}`
 }
