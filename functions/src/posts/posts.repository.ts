@@ -22,6 +22,7 @@ import {
   type PostRecord,
   type PostUpdate,
 } from './post.js'
+import { searchTokens } from './search-tokens.js'
 
 export const POSTS_COLLECTION = 'posts'
 const MAX_DELETE_ATTEMPTS = 5
@@ -130,6 +131,7 @@ export class PostsRepository {
       imagePath: post.imagePath,
       ...EMPTY_POST_COUNTS,
       hotScore: postHotScore(EMPTY_POST_COUNTS, now),
+      searchTokens: searchTokens(post),
       createdAt: now,
       updatedAt: now,
     })
@@ -153,10 +155,14 @@ export class PostsRepository {
       if (current.authorId !== authorId) {
         return { status: 'forbidden' as const }
       }
+      const searchableTextChanged = changes.title !== undefined || changes.text !== undefined
       transaction.update(this.collection().doc(id), {
         ...(changes.title !== undefined && { title: changes.title }),
         ...(changes.text !== undefined && { text: changes.text }),
         ...(changes.imagePath !== undefined && { imagePath: changes.imagePath }),
+        ...(searchableTextChanged && {
+          searchTokens: searchTokens({ title: changes.title ?? current.title, text: changes.text ?? current.text }),
+        }),
         updatedAt: FieldValue.serverTimestamp(),
       })
       return { status: 'ok' as const, previousImagePath: current.imagePath }

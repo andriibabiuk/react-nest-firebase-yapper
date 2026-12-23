@@ -17,6 +17,7 @@ export interface PostDocument extends PostCounts {
   text: string
   imagePath: string | null
   hotScore: number
+  searchTokens: string[]
   createdAt: Timestamp
   updatedAt: Timestamp
 }
