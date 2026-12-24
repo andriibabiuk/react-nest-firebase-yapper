@@ -6,9 +6,10 @@ import { cn } from '@/lib/utils'
 type PostImageProps = {
   path: string
   alt: string
+  className?: string
 }
 
-export function PostImage({ path, alt }: PostImageProps) {
+export function PostImage({ path, alt, className }: PostImageProps) {
   const url = useStorageUrl(path)
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null)
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
@@ -29,6 +30,7 @@ export function PostImage({ path, alt }: PostImageProps) {
       className={cn(
         'relative aspect-video w-full overflow-hidden rounded-lg bg-muted',
         !failed && !loaded && 'animate-pulse',
+        className,
       )}
     >
       {failed ? (

@@ -85,6 +85,7 @@ function PostComposerForm({ uid }: PostComposerFormProps) {
       onSubmit={(event) => void form.handleSubmit(handlePost)(event)}
     >
       <fieldset disabled={pending} className="flex min-w-0 flex-col gap-3">
+        <PostImagePreview attachment={image.attachment} error={image.error} onRemove={handleRemoveImage} />
         <PostTextField control={form.control} name="title" idPrefix="post-composer" placeholder="Title" hideLabel />
         <PostTextField
           control={form.control}
@@ -94,7 +95,6 @@ function PostComposerForm({ uid }: PostComposerFormProps) {
           multiline
           hideLabel
         />
-        <PostImagePreview attachment={image.attachment} error={image.error} onRemove={handleRemoveImage} />
         {errors.root?.message && <FieldError>{errors.root.message}</FieldError>}
       </fieldset>
       <input

@@ -28,6 +28,9 @@ export function PostCard({ post, titleAs: Title = 'h2', linkTitle = false, onDel
 
   return (
     <article className={CARD_CLASS_NAME}>
+      {post.imagePath && (
+        <PostImage path={post.imagePath} alt="Post image" className="-mx-4 -mt-4 w-auto rounded-none rounded-t-xl" />
+      )}
       <header className="flex items-center gap-3">
         <Link to={authorPath} tabIndex={-1} aria-hidden className="shrink-0 rounded-full">
           <UserAvatar
@@ -56,7 +59,6 @@ export function PostCard({ post, titleAs: Title = 'h2', linkTitle = false, onDel
         )}
       </Title>
       <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere">{post.text}</p>
-      {post.imagePath && <PostImage path={post.imagePath} alt="Post image" />}
       <PostStats post={post} />
     </article>
   )

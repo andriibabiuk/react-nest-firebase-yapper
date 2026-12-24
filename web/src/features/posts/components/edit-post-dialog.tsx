@@ -114,8 +114,6 @@ function EditPostForm({ post, update, onSaved }: EditPostFormProps) {
       onSubmit={(event) => void form.handleSubmit(handleSave)(event)}
     >
       <fieldset disabled={pending || gone} className="flex min-w-0 flex-col gap-3">
-        <PostTextField control={form.control} name="title" idPrefix="edit-post" />
-        <PostTextField control={form.control} name="text" idPrefix="edit-post" multiline />
         <FieldSet className="min-w-0 gap-2">
           <FieldLegend variant="label">Image</FieldLegend>
           {currentImagePath && !image.attachment && <PostImage path={currentImagePath} alt="Current image" />}
@@ -149,6 +147,8 @@ function EditPostForm({ post, update, onSaved }: EditPostFormProps) {
             hidden
           />
         </FieldSet>
+        <PostTextField control={form.control} name="title" idPrefix="edit-post" />
+        <PostTextField control={form.control} name="text" idPrefix="edit-post" multiline />
       </fieldset>
       {gone ? (
         <FieldError>{POST_GONE_MESSAGE}</FieldError>
@@ -205,10 +205,13 @@ export function EditPostDialog({ post, open, onOpenChange, onGone }: EditPostDia
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        initialFocus={() => document.getElementById('edit-post-title')}
+        className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg"
+      >
         <DialogHeader>
           <DialogTitle>Edit post</DialogTitle>
-          <DialogDescription>Change the title, text or image.</DialogDescription>
+          <DialogDescription>Change the image, title or text.</DialogDescription>
         </DialogHeader>
         <EditPostForm post={post} update={update} onSaved={handleSaved} />
       </DialogContent>
