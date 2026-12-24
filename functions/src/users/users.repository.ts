@@ -44,6 +44,10 @@ function toProfile(snapshot: DocumentSnapshot<UserDocument>): UserProfile | null
   }
 }
 
+function canFillProviderPhoto(user: UserDocument): boolean {
+  return user.photoPath === null && user.providerPhotoUrl === undefined
+}
+
 @Injectable()
 export class UsersRepository {
   constructor(private readonly firestore: Firestore) {}
@@ -57,6 +61,16 @@ export class UsersRepository {
       return null
     }
     return toProfile(await this.doc(uid).get())
+  }
+
+  async findWithPhotoState(uid: string): Promise<{ profile: UserProfile; canFillProviderPhoto: boolean } | null> {
+    if (!isValidDocumentId(uid)) {
+      return null
+    }
+    const snapshot = await this.doc(uid).get()
+    const data = snapshot.data()
+    const profile = toProfile(snapshot)
+    return data && profile ? { profile, canFillProviderPhoto: canFillProviderPhoto(data) } : null
   }
 
   async findByIds(uids: readonly string[]): Promise<UserProfile[]> {
@@ -110,7 +124,7 @@ export class UsersRepository {
     await this.firestore.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(this.doc(uid))
       const current = snapshot.data()
-      if (!current || current.photoPath !== null || current.providerPhotoUrl !== undefined) {
+      if (!current || !canFillProviderPhoto(current)) {
         return
       }
       transaction.update(this.firestore.collection(USERS_COLLECTION).doc(uid), {

@@ -40,15 +40,15 @@ export class UsersService {
   ) {}
 
   async getOwnProfile(user: AuthUser): Promise<UserProfile> {
-    const existing = await this.usersRepository.findById(user.uid)
+    const existing = await this.usersRepository.findWithPhotoState(user.uid)
     if (!existing) {
       return this.createProfile(user)
     }
     const providerPhotoUrl = toProviderPhotoUrl(user.picture)
-    if (providerPhotoUrl !== null && existing.photoPath === null && existing.providerPhotoUrl === null) {
+    if (providerPhotoUrl !== null && existing.canFillProviderPhoto) {
       return this.usersRepository.fillProviderPhotoUrl(user.uid, providerPhotoUrl)
     }
-    return existing
+    return existing.profile
   }
 
   private async ensureProfile(user: AuthUser): Promise<void> {
