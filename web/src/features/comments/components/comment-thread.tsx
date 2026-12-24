@@ -62,9 +62,10 @@ export function CommentThread({ comment, post, onPostGone }: CommentThreadProps)
       onReply={canReply ? handleReplyToThread : undefined}
       onPostGone={onPostGone}
       actions={toggle}
+      corded={expanded}
     >
       {expanded && (
-        <div className="mt-2">
+        <div className="pt-4 pl-11">
           <CommentReplies
             id={repliesId}
             comment={comment}
@@ -75,7 +76,7 @@ export function CommentThread({ comment, post, onPostGone }: CommentThreadProps)
         </div>
       )}
       {canReply && replyTarget && (
-        <div className="mt-2">
+        <div className="pt-4 pl-11">
           <CommentReplyForm
             key={replyTarget.id}
             thread={comment}

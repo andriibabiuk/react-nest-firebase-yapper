@@ -21,6 +21,7 @@ type CommentItemProps = {
   onReply?: () => void
   onPostGone?: (post: PostRef) => void
   actions?: ReactNode
+  corded?: boolean
   children?: ReactNode
 }
 
@@ -31,6 +32,7 @@ export function CommentItem({
   onReply,
   onPostGone,
   actions,
+  corded = false,
   children,
 }: CommentItemProps) {
   const { user } = useAuth()
@@ -48,47 +50,54 @@ export function CommentItem({
   }
 
   return (
-    <article className="flex gap-3">
-      <Link to={authorPath} tabIndex={-1} aria-hidden className="shrink-0 self-start rounded-full">
-        <UserAvatar
-          photoPath={author.photoPath}
-          providerPhotoUrl={author.providerPhotoUrl}
-          firstName={author.firstName}
-          lastName={author.lastName}
-          size={size}
-        />
-      </Link>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <header className="flex min-w-0 items-start gap-2">
-          <div className="flex min-w-0 flex-1 flex-col">
-            <Link to={authorPath} className="truncate text-sm leading-5 font-medium hover:underline">
-              {userFullName(author)}
-            </Link>
-            <PostTime createdAt={comment.createdAt} updatedAt={comment.updatedAt} />
-          </div>
-          {isAuthor && <CommentActionsMenu comment={comment} post={post} onEdit={handleEdit} onPostGone={onPostGone} />}
-        </header>
-        {editing && isAuthor ? (
-          <CommentEditor comment={comment} post={post} onClose={handleCloseEditor} onPostGone={onPostGone} />
-        ) : (
-          <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere">{comment.text}</p>
-        )}
-        <div className="flex flex-wrap items-center gap-3 empty:hidden">
-          {onReply && (
-            <Button
-              variant="link"
-              size="xs"
-              aria-label={`Reply to ${userFullName(author)}`}
-              onClick={onReply}
-              className="px-0"
-            >
-              Reply
-            </Button>
-          )}
-          {actions}
+    <article>
+      <div className="flex gap-3">
+        <div className="flex shrink-0 flex-col items-center gap-1">
+          <Link to={authorPath} tabIndex={-1} aria-hidden className="rounded-full">
+            <UserAvatar
+              photoPath={author.photoPath}
+              providerPhotoUrl={author.providerPhotoUrl}
+              firstName={author.firstName}
+              lastName={author.lastName}
+              size={size}
+            />
+          </Link>
+          {corded && <span aria-hidden className="cord flex-1" />}
         </div>
-        {children}
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <header className="flex min-w-0 items-start gap-2">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <Link to={authorPath} className="truncate text-sm leading-5 font-bold hover:underline">
+                {userFullName(author)}
+              </Link>
+              <PostTime createdAt={comment.createdAt} updatedAt={comment.updatedAt} />
+            </div>
+            {isAuthor && (
+              <CommentActionsMenu comment={comment} post={post} onEdit={handleEdit} onPostGone={onPostGone} />
+            )}
+          </header>
+          {editing && isAuthor ? (
+            <CommentEditor comment={comment} post={post} onClose={handleCloseEditor} onPostGone={onPostGone} />
+          ) : (
+            <p className="text-sm leading-6 whitespace-pre-wrap wrap-anywhere">{comment.text}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-3 empty:hidden">
+            {onReply && (
+              <Button
+                variant="link"
+                size="xs"
+                aria-label={`Reply to ${userFullName(author)}`}
+                onClick={onReply}
+                className="px-0"
+              >
+                Reply
+              </Button>
+            )}
+            {actions}
+          </div>
+        </div>
       </div>
+      {children}
     </article>
   )
 }

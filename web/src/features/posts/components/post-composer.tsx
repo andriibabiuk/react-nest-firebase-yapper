@@ -20,7 +20,7 @@ import { PostImagePreview } from './post-image-preview'
 import { PostTextField } from './post-text-field'
 import { PostUploadProgress } from './post-upload-progress'
 
-const CARD_CLASS_NAME = 'rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10'
+const CARD_CLASS_NAME = 'rounded-xl bg-card p-4 text-card-foreground'
 
 type PostComposerFormProps = {
   uid: string

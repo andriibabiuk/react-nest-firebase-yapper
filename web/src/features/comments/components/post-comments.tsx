@@ -64,7 +64,7 @@ function PostCommentsContent({ post, onPostGone }: PostCommentsProps) {
 export function PostComments({ post, onPostGone }: PostCommentsProps) {
   return (
     <section aria-labelledby="comments-title" className="flex flex-col gap-4 border-t pt-6">
-      <h2 id="comments-title" className="flex items-baseline gap-2 font-heading text-lg font-semibold">
+      <h2 id="comments-title" className="flex items-baseline gap-2 text-lg font-bold">
         Comments
         <span className="text-sm font-normal text-muted-foreground">{post.commentsCount}</span>
       </h2>

@@ -69,10 +69,10 @@ function VerificationBanner({ user }: { user: User }) {
   return (
     <section
       aria-labelledby="email-verification-title"
-      className="mb-6 space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+      className="mb-6 space-y-3 rounded-xl bg-accent p-4 text-sm text-accent-foreground"
     >
       <div className="space-y-1">
-        <h2 id="email-verification-title" className="font-medium">
+        <h2 id="email-verification-title" className="text-base font-bold">
           Verify your email address
         </h2>
         <p>
@@ -93,10 +93,7 @@ function VerificationBanner({ user }: { user: User }) {
         </Button>
       </div>
       {notice && (
-        <p
-          role={notice.tone === 'error' ? 'alert' : 'status'}
-          className={notice.tone === 'error' ? 'text-destructive' : ''}
-        >
+        <p role={notice.tone === 'error' ? 'alert' : 'status'} className={notice.tone === 'error' ? 'font-bold' : ''}>
           {notice.text}
         </p>
       )}

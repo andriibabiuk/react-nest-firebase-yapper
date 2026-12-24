@@ -25,7 +25,7 @@ export function UserProfileHeader({ user, isOwnProfile }: UserProfileHeaderProps
         className={AVATAR_CLASS_NAME}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h1 className="truncate font-heading text-2xl leading-8 font-semibold">{userFullName(user)}</h1>
+        <h1 className="text-xl leading-8 font-bold wrap-anywhere sm:text-2xl">{userFullName(user)}</h1>
         <p className="h-5 text-sm text-muted-foreground">{joined}</p>
       </div>
       {isOwnProfile && (

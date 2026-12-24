@@ -11,7 +11,15 @@ import { usePostReaction } from '../post-reaction-mutation'
 const countFormat = new Intl.NumberFormat(undefined, { notation: 'compact' })
 
 const REACTIONS = [
-  { type: 'like', action: 'Like', countKey: 'likesCount', singular: 'like', plural: 'likes', Icon: ThumbsUpIcon },
+  {
+    type: 'like',
+    action: 'Like',
+    countKey: 'likesCount',
+    singular: 'like',
+    plural: 'likes',
+    Icon: ThumbsUpIcon,
+    activeClassName: 'aria-pressed:bg-like aria-pressed:hover:bg-like',
+  },
   {
     type: 'dislike',
     action: 'Dislike',
@@ -19,6 +27,7 @@ const REACTIONS = [
     singular: 'dislike',
     plural: 'dislikes',
     Icon: ThumbsDownIcon,
+    activeClassName: 'aria-pressed:bg-dislike aria-pressed:hover:bg-dislike',
   },
 ] as const
 
@@ -43,15 +52,15 @@ export function PostStats({ post }: PostStatsProps) {
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="-ml-2 flex h-7 items-center gap-1 text-sm text-muted-foreground">
-        {REACTIONS.map(({ type, action, countKey, singular, plural, Icon }) => {
+      <div className="flex h-9 items-center gap-2 text-sm text-muted-foreground">
+        {REACTIONS.map(({ type, action, countKey, singular, plural, Icon, activeClassName }) => {
           const count = post[countKey]
           const label = countLabel(count, singular, plural)
           const active = post.myReaction === type
           return (
             <Button
               key={type}
-              variant="ghost"
+              variant="secondary"
               size="sm"
               aria-pressed={active}
               aria-label={`${action}, ${label}`}
@@ -61,7 +70,10 @@ export function PostStats({ post }: PostStatsProps) {
               onClick={() => {
                 handleReact(type)
               }}
-              className="gap-1.5 px-2 text-sm text-muted-foreground aria-pressed:bg-primary/10 aria-pressed:text-primary aria-pressed:hover:bg-primary/15 aria-pressed:hover:text-primary"
+              className={cn(
+                'min-w-16 gap-1.5 text-sm shadow-[0_2px_0_var(--border)] active:translate-y-0.5 active:shadow-none aria-pressed:translate-y-0.5 aria-pressed:text-card aria-pressed:shadow-none',
+                activeClassName,
+              )}
             >
               <Icon aria-hidden className={cn('size-4', active && 'fill-current')} />
               <span aria-hidden className="tabular-nums">

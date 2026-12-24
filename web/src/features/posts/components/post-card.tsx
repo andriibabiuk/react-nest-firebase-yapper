@@ -11,7 +11,7 @@ import { PostImage } from './post-image'
 import { PostStats } from './post-stats'
 import { PostTime } from './post-time'
 
-const CARD_CLASS_NAME = 'flex flex-col gap-4 rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10'
+const CARD_CLASS_NAME = 'flex flex-col gap-4 rounded-xl bg-card p-4 text-card-foreground'
 
 type PostCardProps = {
   post: Post
@@ -42,14 +42,14 @@ export function PostCard({ post, titleAs: Title = 'h2', linkTitle = false, onDel
           />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col">
-          <Link to={authorPath} className="truncate text-sm leading-5 font-medium hover:underline">
+          <Link to={authorPath} className="truncate text-sm leading-5 font-bold hover:underline">
             {userFullName(author)}
           </Link>
           <PostTime createdAt={post.createdAt} updatedAt={post.updatedAt} />
         </div>
         {isAuthor && <PostActionsMenu post={post} onDeleted={onDeleted} />}
       </header>
-      <Title className="font-heading text-lg leading-7 font-semibold wrap-anywhere">
+      <Title className="text-xl leading-7 font-bold wrap-anywhere">
         {linkTitle ? (
           <Link to={postPath(post.id)} className="hover:underline">
             {post.title}
@@ -88,9 +88,9 @@ export function PostCardSkeleton() {
           </div>
         ))}
       </div>
-      <div className="flex h-7 items-center gap-5">
+      <div className="flex h-9 items-center gap-2">
         {[0, 1, 2].map((index) => (
-          <div key={index} className="h-4 w-10 animate-pulse rounded bg-muted" />
+          <div key={index} className="h-9 w-16 animate-pulse rounded-full bg-muted" />
         ))}
       </div>
     </div>

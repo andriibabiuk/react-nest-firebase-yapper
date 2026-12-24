@@ -10,9 +10,9 @@ export function AppHeader() {
   const isSearchPage = useMatch(paths.search) !== null
 
   return (
-    <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
+    <header className="header-surface sticky top-0 z-10">
       <div className="mx-auto flex h-14 max-w-2xl items-center gap-4 px-4">
-        <Link to={paths.home} className="shrink-0 font-heading text-xl font-bold tracking-tight">
+        <Link to={paths.home} className="shrink-0 font-heading text-lg font-semibold tracking-tight sm:text-xl">
           Yapper
         </Link>
         {!loading && user && !isSearchPage && <HeaderSearch />}

@@ -48,7 +48,7 @@ export function UserMenu({ user }: UserMenuProps) {
           lastName={me?.lastName ?? ''}
           size="sm"
         />
-        <span className="truncate" data-testid="current-user">
+        <span className="truncate font-bold" data-testid="current-user">
           {name}
         </span>
         <ChevronDownIcon aria-hidden />

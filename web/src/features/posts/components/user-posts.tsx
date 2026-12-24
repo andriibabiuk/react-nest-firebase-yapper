@@ -24,7 +24,7 @@ function UserPostsContent({ userId, isOwnProfile }: UserPostsProps) {
 export function UserPosts(props: UserPostsProps) {
   return (
     <section id="posts" aria-labelledby="posts-title" className="flex flex-col gap-4 border-t pt-6">
-      <h2 id="posts-title" className="font-heading text-lg font-semibold">
+      <h2 id="posts-title" className="text-lg font-bold">
         Posts
       </h2>
       <UserPostsContent {...props} />

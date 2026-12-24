@@ -55,7 +55,7 @@ export function HeaderSearch() {
       <form role="search" className="relative hidden w-64 shrink-0 sm:block" onSubmit={handleSubmit}>
         <SearchIcon
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
         />
         <Input
           ref={inputRef}
@@ -66,7 +66,7 @@ export function HeaderSearch() {
           autoComplete="off"
           enterKeyHint="search"
           maxLength={SEARCH_QUERY_MAX_LENGTH}
-          className="pl-8"
+          className="rounded-full pl-9"
           value={value}
           onChange={handleChange}
         />

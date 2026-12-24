@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <style>
-    .bubble { fill: #171717; stroke: #737373; }
-    .dot { fill: #fafafa; }
+    .bubble { fill: #0f5c4a; stroke: #0f5c4a; }
+    .dot { fill: #f4f8f4; }
     @media (prefers-color-scheme: dark) {
-      .bubble { fill: #e5e5e5; }
-      .dot { fill: #171717; }
+      .bubble { fill: #7fd1b5; stroke: #7fd1b5; }
+      .dot { fill: #0b1b15; }
     }
   </style>
   <path

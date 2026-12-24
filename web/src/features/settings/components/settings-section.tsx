@@ -15,13 +15,10 @@ export function SettingsSection({ id, title, description, tone = 'default', chil
 
   return (
     <section id={id} aria-labelledby={titleId}>
-      <Card className={tone === 'danger' ? 'ring-destructive/40' : undefined}>
+      <Card className={tone === 'danger' ? 'ring-1 ring-destructive' : undefined}>
         <CardHeader>
           <CardTitle>
-            <h2
-              id={titleId}
-              className={cn('font-heading text-lg font-semibold', tone === 'danger' && 'text-destructive')}
-            >
+            <h2 id={titleId} className={cn('text-lg font-bold', tone === 'danger' && 'text-destructive')}>
               {title}
             </h2>
           </CardTitle>

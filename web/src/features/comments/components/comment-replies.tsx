@@ -26,7 +26,9 @@ export function CommentReplies({ id, comment, post, onReply, onPostGone }: Comme
       return (
         <div id={id} role="status" aria-label="Loading replies" className="flex flex-col gap-4">
           {Array.from({ length: Math.min(comment.repliesCount, MAX_SKELETON_COUNT) }, (_, index) => (
-            <CommentItemSkeleton key={index} size="sm" />
+            <div key={index} className="cord-reply">
+              <CommentItemSkeleton size="sm" />
+            </div>
           ))}
         </div>
       )
@@ -47,7 +49,7 @@ export function CommentReplies({ id, comment, post, onReply, onPostGone }: Comme
     <div id={id} className="flex flex-col gap-4">
       <ul aria-label="Replies" className="flex flex-col gap-4">
         {items.map((reply) => (
-          <li key={reply.id}>
+          <li key={reply.id} className="cord-reply">
             <CommentItem
               comment={reply}
               post={post}
