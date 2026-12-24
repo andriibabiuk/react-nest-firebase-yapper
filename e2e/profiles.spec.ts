@@ -36,6 +36,28 @@ test('show posts on my profile and on the profile of another user', async ({ pag
   expect(postsBox?.y).toBeGreaterThan(nameBox?.y ?? Infinity)
 })
 
+test('retry loading the posts of a user after an error', async ({ page }) => {
+  const me = await createUser()
+  const other = await createUser({ name: 'Lena Vogt' })
+  const title = uniqueTitle('Loaded on retry')
+  await createPost(other, { title })
+  await signIn(page, me)
+  await page.route(
+    `**/api/users/${other.uid}/posts?*`,
+    (route) => route.fulfill({ status: 404, json: { error: { code: 'USER_NOT_FOUND', message: 'User not found' } } }),
+    { times: 1 },
+  )
+
+  await page.goto(`/users/${other.uid}`)
+  const posts = page.getByRole('region', { name: 'Posts', exact: true })
+  await expect(page.getByRole('heading', { name: other.name, level: 1 })).toBeVisible()
+  await expect(posts.getByRole('alert')).toHaveText('Could not load posts. Please try again.')
+
+  await posts.getByRole('button', { name: 'Try again' }).click()
+  await expect(postCard(page, title)).toBeVisible()
+  await expect(posts.getByRole('alert')).toBeHidden()
+})
+
 test('show a new name and avatar everywhere without a reload', async ({ page }) => {
   const user = await createUser({ name: 'Old Name' })
   const newName = 'Nina Larsen'

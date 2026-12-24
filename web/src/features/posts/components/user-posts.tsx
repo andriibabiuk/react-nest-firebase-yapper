@@ -5,12 +5,13 @@ import { PostList, PostListSkeleton } from './post-list'
 type UserPostsProps = {
   userId: string
   isOwnProfile: boolean
+  isUserPending: boolean
 }
 
-function UserPostsContent({ userId, isOwnProfile }: UserPostsProps) {
+function UserPostsContent({ userId, isOwnProfile, isUserPending }: UserPostsProps) {
   const query = useUserPosts(userId)
 
-  if (!query.data && isUserNotFoundError(query.error)) return <PostListSkeleton />
+  if (isUserPending && isUserNotFoundError(query.error)) return <PostListSkeleton />
 
   return (
     <PostList

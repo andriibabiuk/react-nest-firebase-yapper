@@ -39,7 +39,7 @@ export function UserProfile({ userId }: UserProfileProps) {
       ) : (
         <UserProfileHeaderSkeleton />
       )}
-      {!user.isError && <UserPosts userId={userId} isOwnProfile={isOwnProfile} />}
+      {!user.isError && <UserPosts userId={userId} isOwnProfile={isOwnProfile} isUserPending={user.isPending} />}
     </div>
   )
 }
