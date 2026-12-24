@@ -30,6 +30,21 @@ const AUTHOR_DELETE_PAGE_SIZE = 10
 const SEARCH_SCAN_BUDGET = 300
 const SEARCH_BATCH_SIZE = 100
 
+type PostContent = Omit<PostDocument, 'searchTokens'>
+
+const POST_CONTENT_FIELDS = Object.keys({
+  authorId: true,
+  title: true,
+  text: true,
+  imagePath: true,
+  likesCount: true,
+  dislikesCount: true,
+  commentsCount: true,
+  hotScore: true,
+  createdAt: true,
+  updatedAt: true,
+} satisfies Record<keyof PostContent, true>)
+
 export interface PostsSlice<C = PostCursor> {
   posts: PostRecord[]
   nextCursor: C | null
@@ -46,7 +61,12 @@ export const postConverter: FirestoreDataConverter<PostDocument> = {
   fromFirestore: (snapshot: QueryDocumentSnapshot) => snapshot.data() as PostDocument,
 }
 
-export function toPostRecord(id: string, data: PostDocument): PostRecord {
+const postContentConverter: FirestoreDataConverter<PostContent> = {
+  toFirestore: (post) => post,
+  fromFirestore: (snapshot: QueryDocumentSnapshot) => snapshot.data() as PostContent,
+}
+
+export function toPostRecord(id: string, data: PostContent): PostRecord {
   return {
     id,
     authorId: data.authorId,
@@ -62,12 +82,12 @@ export function toPostRecord(id: string, data: PostDocument): PostRecord {
   }
 }
 
-function toPost(snapshot: DocumentSnapshot<PostDocument>): PostRecord | null {
+function toPost(snapshot: DocumentSnapshot<PostContent>): PostRecord | null {
   const data = snapshot.data()
   return data ? toPostRecord(snapshot.id, data) : null
 }
 
-function toPostCursor(snapshot: QueryDocumentSnapshot<PostDocument>): PostCursor {
+function toPostCursor(snapshot: QueryDocumentSnapshot<PostContent>): PostCursor {
   return { createdAt: snapshot.data().createdAt, id: snapshot.id }
 }
 
@@ -83,6 +103,12 @@ export class PostsRepository {
     return this.firestore.collection(POSTS_COLLECTION)
   }
 
+  private contentQuery(): Query<PostContent> {
+    return this.collection()
+      .select(...POST_CONTENT_FIELDS)
+      .withConverter(postContentConverter)
+  }
+
   private doc(id: string) {
     return this.collection().withConverter(postConverter).doc(id)
   }
@@ -91,14 +117,16 @@ export class PostsRepository {
     if (!isValidDocumentId(id)) {
       return null
     }
-    return toPost(await this.doc(id).get())
+    const ref = this.collection().withConverter(postContentConverter).doc(id)
+    const [snapshot] = await this.firestore.getAll(ref, { fieldMask: POST_CONTENT_FIELDS })
+    return toPost(snapshot as DocumentSnapshot<PostContent>)
   }
 
   private async page<C>(
-    query: Query<PostDocument>,
+    query: Query<PostContent>,
     limit: number,
     after: unknown[] | null,
-    toCursor: (last: QueryDocumentSnapshot<PostDocument>) => C,
+    toCursor: (last: QueryDocumentSnapshot<PostContent>) => C,
   ): Promise<PostsSlice<C>> {
     const snapshot = await (after ? query.startAfter(...after) : query).limit(limit + 1).get()
     const page = snapshot.docs.slice(0, limit)
@@ -110,8 +138,7 @@ export class PostsRepository {
   }
 
   findByAuthor(authorId: string, limit: number, cursor: PostCursor | null): Promise<PostsSlice> {
-    const query = this.collection()
-      .withConverter(postConverter)
+    const query = this.contentQuery()
       .where('authorId', '==', authorId)
       .orderBy('createdAt', 'desc')
       .orderBy(FieldPath.documentId(), 'desc')
@@ -119,10 +146,7 @@ export class PostsRepository {
   }
 
   findHot(limit: number, cursor: HotPostCursor | null): Promise<PostsSlice<HotPostCursor>> {
-    const query = this.collection()
-      .withConverter(postConverter)
-      .orderBy('hotScore', 'desc')
-      .orderBy(FieldPath.documentId(), 'desc')
+    const query = this.contentQuery().orderBy('hotScore', 'desc').orderBy(FieldPath.documentId(), 'desc')
     return this.page(query, limit, cursor && [cursor.hotScore, cursor.id], (last) => ({
       hotScore: last.data().hotScore,
       id: last.id,
