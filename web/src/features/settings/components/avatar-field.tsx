@@ -7,6 +7,7 @@ import { AVATAR_FILE_ACCEPT } from '@/features/avatars/avatar-policy'
 import type { AvatarUploadStatus } from '@/features/avatars/avatar-upload'
 import { UserAvatar } from '@/features/avatars/components/user-avatar'
 import { useAvatarUpload } from '@/features/avatars/use-avatar-upload'
+import { UploadProgressBar } from '@/features/uploads/components/upload-progress-bar'
 import { isUploadCanceled, UPLOAD_CANCELED_MESSAGE } from '@/features/uploads/upload-errors'
 import { type Me, useUpdateMe } from '@/features/me/me-query'
 
@@ -101,18 +102,7 @@ export function AvatarField({ me }: AvatarFieldProps) {
           disabled={busy}
           hidden
         />
-        {uploadProgress !== null && (
-          <div
-            role="progressbar"
-            aria-label="Photo upload"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={uploadProgress}
-            className="h-1.5 w-full max-w-60 overflow-hidden rounded-full bg-muted"
-          >
-            <div className="h-full bg-primary transition-[width]" style={{ width: `${String(uploadProgress)}%` }} />
-          </div>
-        )}
+        {uploadProgress !== null && <UploadProgressBar progress={uploadProgress} label="Photo upload" />}
         <p role="status" className="text-sm text-muted-foreground empty:hidden">
           {statusText}
         </p>
