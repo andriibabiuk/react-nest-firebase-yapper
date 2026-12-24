@@ -10,6 +10,7 @@ export function SignInPage() {
       description="Use your email and password to sign in to Yapper."
       footer={<AuthSwitchLink prompt="New to Yapper?" label="Create an account" to={paths.signUp} />}
     >
+      <title>Sign in · Yapper</title>
       <SignInForm />
     </AuthCard>
   )

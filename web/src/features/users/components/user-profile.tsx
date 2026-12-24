@@ -2,7 +2,6 @@ import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
 import { useAuth } from '@/features/auth/auth-context'
 import { UserPosts } from '@/features/posts/components/user-posts'
-import { useDocumentTitle } from '@/hooks/use-document-title'
 import { apiErrorMessage } from '@/lib/api'
 import { userFullName } from '../user-display'
 import { isUserNotFoundError, useUser } from '../user-query'
@@ -19,8 +18,6 @@ export function UserProfile({ userId }: UserProfileProps) {
   const notFound = user.isError && isUserNotFoundError(user.error)
   const isOwnProfile = currentUser?.uid === userId
 
-  useDocumentTitle(user.data ? userFullName(user.data) : notFound ? 'User not found' : null)
-
   const handleRetry = () => {
     void user.refetch()
   }
@@ -29,6 +26,7 @@ export function UserProfile({ userId }: UserProfileProps) {
 
   return (
     <div className="flex flex-col gap-6">
+      {user.data && <title>{`${userFullName(user.data)} · Yapper`}</title>}
       {user.data ? (
         <UserProfileHeader user={user.data} isOwnProfile={isOwnProfile} />
       ) : user.isError ? (

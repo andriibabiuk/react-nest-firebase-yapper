@@ -2,12 +2,10 @@ import { useSearchParams } from 'react-router'
 import { SearchForm } from '@/features/posts/components/search-form'
 import { SearchResults } from '@/features/posts/components/search-results'
 import { normalizeSearchQuery } from '@/features/posts/search-query'
-import { useDocumentTitle } from '@/hooks/use-document-title'
 
 export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const q = normalizeSearchQuery(searchParams.get('q') ?? '')
-  useDocumentTitle(q ? `Search: ${q}` : 'Search')
 
   const handleSearch = (next: string) => {
     if (next === q) return
@@ -16,6 +14,7 @@ export function SearchPage() {
 
   return (
     <section className="flex flex-col gap-6">
+      <title>{q ? `Search: ${q} · Yapper` : 'Search · Yapper'}</title>
       <h1 className="font-heading text-2xl font-semibold">Search</h1>
       <SearchForm q={q} onSearch={handleSearch} />
       {q ? (

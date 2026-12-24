@@ -11,6 +11,7 @@ export function ForgotPasswordPage() {
   if (reset.sentTo !== null) {
     return (
       <AuthCard title="Check your email" description="Follow the link we sent to choose a new password.">
+        <title>Check your email · Yapper</title>
         <PasswordResetSent email={reset.sentTo} reset={reset} />
       </AuthCard>
     )
@@ -22,6 +23,7 @@ export function ForgotPasswordPage() {
       description="Enter the email address you use for Yapper and we'll send you a link to reset your password."
       footer={<AuthSwitchLink prompt="Remembered your password?" label="Back to sign in" to={paths.signIn} />}
     >
+      <title>Forgot password · Yapper</title>
       <ForgotPasswordForm reset={reset} />
     </AuthCard>
   )

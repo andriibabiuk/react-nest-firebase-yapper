@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { PostComments } from '@/features/comments/components/post-comments'
 import { FieldError } from '@/components/ui/field'
-import { useDocumentTitle } from '@/hooks/use-document-title'
 import { apiErrorMessage } from '@/lib/api'
 import { userPath } from '@/lib/paths'
 import type { DeletedPost } from '../delete-post-mutation'
@@ -19,8 +18,6 @@ export function PostDetail({ postId }: PostDetailProps) {
   const post = usePost(postId)
   const notFound = post.isError && isPostNotFoundError(post.error)
 
-  useDocumentTitle(post.data ? post.data.title : notFound ? 'Post not found' : null)
-
   const navigate = useNavigate()
 
   const handleRetry = () => void post.refetch()
@@ -33,6 +30,7 @@ export function PostDetail({ postId }: PostDetailProps) {
         <PostNotFound />
       ) : post.data ? (
         <>
+          <title>{`${post.data.title} · Yapper`}</title>
           <PostCard post={post.data} titleAs="h1" onDeleted={handleDeleted} />
           <PostComments post={post.data} onPostGone={handleDeleted} />
         </>

@@ -11,6 +11,7 @@ export function SignUpPage() {
 
   return (
     <GuestOnly holdRedirect={signUp.holdRedirect}>
+      <title>Sign up · Yapper</title>
       {signUp.stage === 'incomplete' ? (
         <AuthCard title="Almost there" description="Finish setting up your Yapper account.">
           <SignUpIncomplete
