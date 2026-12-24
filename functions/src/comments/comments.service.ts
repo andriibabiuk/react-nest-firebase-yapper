@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common'
 import { type AuthUser } from '../auth/auth-user.js'
+import { decodeCursor } from '../common/decode-cursor.js'
 import { type Page } from '../common/page.js'
-import { validationFailed } from '../common/validation-exception.factory.js'
-import { type PostCursor, decodePostCursor, encodePostCursor } from '../posts/post-cursor.js'
+import { decodePostCursor, encodePostCursor } from '../posts/post-cursor.js'
 import { PostNotFoundException } from '../posts/post-not-found.exception.js'
 import { missingAuthorProfile, toAuthorProfile } from '../users/user-profile.mapper.js'
 import { UsersService } from '../users/users.service.js'
@@ -28,17 +28,6 @@ function unwrap<T>(result: CommentResult<T>): T {
   }
 }
 
-function decodeCursor(value: string | undefined): PostCursor | null {
-  if (value === undefined) {
-    return null
-  }
-  const cursor = decodePostCursor(value)
-  if (cursor === null) {
-    throw validationFailed([{ field: 'cursor', constraints: ['cursor must be a cursor returned by a previous page'] }])
-  }
-  return cursor
-}
-
 @Injectable()
 export class CommentsService {
   constructor(
@@ -53,7 +42,7 @@ export class CommentsService {
   }
 
   async listComments(postId: string, limit: number, cursorValue: string | undefined): Promise<Page<CommentResponse>> {
-    const cursor = decodeCursor(cursorValue)
+    const cursor = decodeCursor(cursorValue, decodePostCursor)
     const [exists, slice] = await Promise.all([
       this.commentsRepository.postExists(postId),
       this.commentsRepository.findTopLevel(postId, limit, cursor),
@@ -70,7 +59,7 @@ export class CommentsService {
     limit: number,
     cursorValue: string | undefined,
   ): Promise<Page<CommentResponse>> {
-    const cursor = decodeCursor(cursorValue)
+    const cursor = decodeCursor(cursorValue, decodePostCursor)
     return this.toPage(unwrap(await this.commentsRepository.findReplies(postId, commentId, limit, cursor)))
   }
 
