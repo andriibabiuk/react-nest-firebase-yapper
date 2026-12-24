@@ -89,6 +89,7 @@ test('sign in with Google and get a profile with the Google name', async ({ page
   const popupPromise = page.waitForEvent('popup')
   await page.getByRole('button', { name: 'Continue with Google' }).click()
   const popup = await popupPromise
+  await popup.waitForLoadState('domcontentloaded')
   await popup.getByRole('button', { name: 'Add new account' }).click()
   await popup.getByLabel('Email').fill(uniqueEmail())
   await popup.getByLabel('Display name').fill('Grace Hopper')
