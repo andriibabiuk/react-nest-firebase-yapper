@@ -2,6 +2,11 @@ node_modules/
 functions/lib/
 web/dist/
 *.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
 
 .emulator-data/
 firebase-export-*/
@@ -16,6 +21,8 @@ npm-debug.log*
 .runtimeconfig.json
 functions/.env.local
 functions/.secret.local
+*-firebase-adminsdk-*.json
+service-account*.json
 
 .DS_Store
 Thumbs.db
