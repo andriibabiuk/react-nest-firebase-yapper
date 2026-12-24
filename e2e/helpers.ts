@@ -133,6 +133,7 @@ export async function signIn(page: Page, { email, password }: Pick<TestUser, 'em
 export async function signOut(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name }).click()
   await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL('/sign-in')
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
 }
 

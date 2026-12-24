@@ -116,7 +116,8 @@ test('change the password in settings', async ({ page }) => {
   await signOut(page, user.name)
   await submitSignIn(page, user.email, user.password)
   await expect(page.getByRole('alert')).toHaveText(WRONG_CREDENTIALS)
-  await signIn(page, { email: user.email, password: NEW_PASSWORD })
+  await submitSignIn(page, user.email, NEW_PASSWORD)
+  await expectHome(page)
 })
 
 test('delete the account with its posts and profile', async ({ page }) => {

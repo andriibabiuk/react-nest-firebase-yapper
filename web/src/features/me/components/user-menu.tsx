@@ -1,4 +1,4 @@
-import { signOut, type User } from 'firebase/auth'
+import type { User } from 'firebase/auth'
 import { ChevronDownIcon, LogOutIcon, SettingsIcon, UserIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -12,8 +12,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useAuth } from '@/features/auth/auth-context'
 import { UserAvatar } from '@/features/avatars/components/user-avatar'
-import { auth } from '@/lib/firebase'
 import { paths, userPath } from '@/lib/paths'
 import { type Me, useMe } from '../me-query'
 
@@ -28,12 +28,13 @@ type UserMenuProps = {
 
 export function UserMenu({ user }: UserMenuProps) {
   const { data: me } = useMe()
+  const { endSession } = useAuth()
   const navigate = useNavigate()
   const name = displayName(user, me)
   const email = me?.email ?? user.email
 
   const handleSignOut = async () => {
-    await signOut(auth)
+    await endSession('signed-out')
     await navigate(paths.signIn, { replace: true })
   }
 

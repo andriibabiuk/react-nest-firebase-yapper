@@ -11,7 +11,8 @@ export function RequireAuth() {
 
   if (loading) return <PageLoader />
   if (!user) {
-    const signInPath = signInNotice === 'account-deleted' ? paths.signIn : signInPathFrom(location)
+    const leftOnPurpose = signInNotice === 'signed-out' || signInNotice === 'account-deleted'
+    const signInPath = leftOnPurpose ? paths.signIn : signInPathFrom(location)
     return <Navigate to={signInPath} replace />
   }
   return <Outlet />

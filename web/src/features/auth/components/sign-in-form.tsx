@@ -17,7 +17,8 @@ import { REDIRECT_PARAM, withRedirect } from '../redirect'
 import { useGoogleSignIn } from '../use-google-sign-in'
 import { GoogleSignIn } from './google-sign-in'
 
-const SIGN_IN_NOTICES: Record<SignInNotice, string> = {
+const SIGN_IN_NOTICES: Record<SignInNotice, string | null> = {
+  'signed-out': null,
   'session-ended': SESSION_ENDED_MESSAGE,
   'account-deleted': 'Your account has been deleted.',
   'account-deletion-incomplete': 'Your account could not be fully deleted. Sign in again and delete it to finish.',
@@ -41,6 +42,7 @@ export function SignInForm() {
   const email = useWatch({ control: form.control, name: 'email' })
   const google = useGoogleSignIn()
   const { signInNotice } = useAuth()
+  const notice = signInNotice && SIGN_IN_NOTICES[signInNotice]
 
   const handleSignIn = async (values: SignInValues) => {
     try {
@@ -52,9 +54,9 @@ export function SignInForm() {
 
   return (
     <FieldGroup>
-      {signInNotice && (
+      {notice && (
         <p role="status" className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-          {SIGN_IN_NOTICES[signInNotice]}
+          {notice}
         </p>
       )}
       <GoogleSignIn google={google} disabled={isSubmitting} />
