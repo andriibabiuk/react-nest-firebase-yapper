@@ -24,6 +24,7 @@ function getServer(): Promise<Express> {
 
 export const api = onRequest({ invoker: 'public' }, async (req, res) => {
   res.removeHeader('X-Powered-By')
+  res.setHeader('Cache-Control', 'no-store')
   let app: Express
   try {
     app = await getServer()
