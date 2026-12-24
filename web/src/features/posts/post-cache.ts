@@ -1,6 +1,6 @@
-import type { InfiniteData, Query, QueryClient, QueryKey } from '@tanstack/react-query'
+import type { InfiniteData, Query, QueryClient, QueryKey, SetDataOptions } from '@tanstack/react-query'
 import { feedQueryKey } from './feed-query'
-import { type Post, postQueryKey } from './post-query'
+import { type Post, type PostAuthor, postQueryKey } from './post-query'
 import { type PostPage, userPostsQueryKey } from './user-posts-query'
 
 export type PostRef = Pick<Post, 'id' | 'author'>
@@ -14,15 +14,15 @@ function isPostListData(data: unknown): data is PostListData {
   )
 }
 
-function containsPost(query: Query, id: string): boolean {
+function containsItem(query: Query, matches: (item: PostRef) => boolean): boolean {
   const { data } = query.state
-  return isPostListData(data) && data.pages.some((page) => page.items.some((item) => item.id === id))
+  return isPostListData(data) && data.pages.some((page) => page.items.some(matches))
 }
 
-async function cancelPostLists(queryClient: QueryClient, id: string): Promise<QueryKey[]> {
+async function cancelLists(queryClient: QueryClient, matches: (item: PostRef) => boolean): Promise<QueryKey[]> {
   const queryKeys = queryClient
     .getQueryCache()
-    .findAll({ predicate: (query) => containsPost(query, id) })
+    .findAll({ predicate: (query) => containsItem(query, matches) })
     .map((query) => query.queryKey)
   await Promise.all(queryKeys.map((queryKey) => queryClient.cancelQueries({ queryKey, exact: true })))
   return queryKeys
@@ -32,12 +32,14 @@ function updatePostLists(
   queryClient: QueryClient,
   queryKeys: QueryKey[],
   updateItems: (items: Post[]) => Post[],
+  options?: SetDataOptions,
 ): void {
   for (const queryKey of queryKeys) {
-    queryClient.setQueryData(queryKey, (data: unknown) => {
+    const updateData = (data: unknown) => {
       if (!isPostListData(data)) return data
       return { ...data, pages: data.pages.map((page) => ({ ...page, items: updateItems(page.items) })) }
-    })
+    }
+    queryClient.setQueryData(queryKey, updateData, options)
   }
 }
 
@@ -48,7 +50,7 @@ async function writePost(
   shouldWrite: () => boolean,
 ): Promise<boolean> {
   const [queryKeys] = await Promise.all([
-    cancelPostLists(queryClient, id),
+    cancelLists(queryClient, (item) => item.id === id),
     queryClient.cancelQueries({ queryKey: postQueryKey(id), exact: true }),
   ])
   if (!shouldWrite()) return false
@@ -76,7 +78,7 @@ export async function addPostToFeed(queryClient: QueryClient, post: Post): Promi
 }
 
 export async function removePostFromCaches(queryClient: QueryClient, { id, author }: PostRef): Promise<void> {
-  const queryKeys = await cancelPostLists(queryClient, id)
+  const queryKeys = await cancelLists(queryClient, (item) => item.id === id)
   updatePostLists(queryClient, queryKeys, (items) => items.filter((item) => item.id !== id))
   queryClient.removeQueries({ queryKey: postQueryKey(id) })
   for (const queryKey of [...queryKeys, userPostsQueryKey(author.uid)]) {
@@ -99,4 +101,27 @@ export async function updatePostInCaches(
   shouldWrite = () => true,
 ): Promise<boolean> {
   return writePost(queryClient, id, (post) => post && update(post), shouldWrite)
+}
+
+function currentAge(queryClient: QueryClient, queryKey: QueryKey) {
+  const state = queryClient.getQueryState(queryKey)
+  return { updatedAt: state?.isInvalidated ? 0 : state?.dataUpdatedAt }
+}
+
+export async function setAuthorInPostsAndComments(queryClient: QueryClient, author: PostAuthor): Promise<void> {
+  const isByAuthor = (item: PostRef) => item.author.uid === author.uid
+  const withAuthor = <T extends PostRef>(item: T): T => (isByAuthor(item) ? { ...item, author } : item)
+  const postKeys = queryClient
+    .getQueriesData<Post>({ queryKey: ['posts'], predicate: ({ queryKey }) => queryKey.length === 2 })
+    .flatMap(([queryKey, post]) => (post && isByAuthor(post) ? [queryKey] : []))
+  const [listKeys] = await Promise.all([
+    cancelLists(queryClient, isByAuthor),
+    ...postKeys.map((queryKey) => queryClient.cancelQueries({ queryKey, exact: true })),
+  ])
+  for (const queryKey of postKeys) {
+    queryClient.setQueryData<Post>(queryKey, (post) => post && withAuthor(post), currentAge(queryClient, queryKey))
+  }
+  for (const queryKey of listKeys) {
+    updatePostLists(queryClient, [queryKey], (items) => items.map(withAuthor), currentAge(queryClient, queryKey))
+  }
 }

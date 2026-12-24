@@ -1,5 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@/features/auth/auth-context'
+import { setAuthorInPostsAndComments } from '@/features/posts/post-cache'
 import { setUserQueryData } from '@/features/users/user-query'
 import { api } from '@/lib/api'
 
@@ -35,6 +36,7 @@ export async function setMeQueryData(queryClient: QueryClient, me: Me): Promise<
   queryClient.setQueryData(queryKey, me)
   const { uid, firstName, lastName, photoPath, providerPhotoUrl, createdAt } = me
   await setUserQueryData(queryClient, { uid, firstName, lastName, photoPath, providerPhotoUrl, createdAt })
+  await setAuthorInPostsAndComments(queryClient, { uid, firstName, lastName, photoPath, providerPhotoUrl })
 }
 
 export function useMe() {
