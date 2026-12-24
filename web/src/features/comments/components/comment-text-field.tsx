@@ -29,6 +29,7 @@ export function CommentTextField({
 }: CommentTextFieldProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
   const counterId = `${id}-count`
+  const errorId = `${id}-error`
 
   useEffect(() => {
     const textarea = textareaRef.current
@@ -55,6 +56,7 @@ export function CommentTextField({
       render={({ field, fieldState }) => {
         const count = characterCount(field.value.trim())
         const showCounter = isNearCharacterLimit(count, COMMENT_TEXT_MAX_LENGTH)
+        const describedBy = [fieldState.invalid && errorId, showCounter && counterId].filter(Boolean).join(' ')
         return (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={id} className="sr-only">
@@ -71,11 +73,11 @@ export function CommentTextField({
               readOnly={readOnly}
               onKeyDown={handleKeyDown}
               aria-invalid={fieldState.invalid}
-              aria-describedby={showCounter ? counterId : undefined}
+              aria-describedby={describedBy || undefined}
               className="max-h-80 min-h-20 overflow-y-auto"
             />
             <div className="flex items-start gap-3 empty:hidden">
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && <FieldError id={errorId} errors={[fieldState.error]} />}
               {showCounter && <CharacterCounter id={counterId} count={count} maxLength={COMMENT_TEXT_MAX_LENGTH} />}
             </div>
           </Field>

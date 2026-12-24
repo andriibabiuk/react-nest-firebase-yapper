@@ -24,6 +24,8 @@ export function FormTextField<TValues extends FieldValues>({
   autoComplete,
   disabled,
 }: FormTextFieldProps<TValues>) {
+  const errorId = `${id}-error`
+
   return (
     <Controller
       name={name}
@@ -39,8 +41,15 @@ export function FormTextField<TValues extends FieldValues>({
           ) : (
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
           )}
-          <Input {...field} id={id} type={type} autoComplete={autoComplete} aria-invalid={fieldState.invalid} />
-          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+          <Input
+            {...field}
+            id={id}
+            type={type}
+            autoComplete={autoComplete}
+            aria-invalid={fieldState.invalid}
+            aria-describedby={fieldState.invalid ? errorId : undefined}
+          />
+          {fieldState.invalid && <FieldError id={errorId} errors={[fieldState.error]} />}
         </Field>
       )}
     />

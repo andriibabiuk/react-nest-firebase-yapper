@@ -26,6 +26,7 @@ export function PostTextField({
 }: PostTextFieldProps) {
   const inputId = `${idPrefix}-${name}`
   const counterId = `${inputId}-count`
+  const errorId = `${inputId}-error`
 
   return (
     <Controller
@@ -35,12 +36,13 @@ export function PostTextField({
         const count = characterCount(field.value.trim())
         const { label, maxLength } = POST_FIELDS[name]
         const showCounter = isNearCharacterLimit(count, maxLength)
+        const describedBy = [fieldState.invalid && errorId, showCounter && counterId].filter(Boolean).join(' ')
         const inputProps = {
           ...field,
           id: inputId,
           placeholder,
           'aria-invalid': fieldState.invalid,
-          'aria-describedby': showCounter ? counterId : undefined,
+          'aria-describedby': describedBy || undefined,
         }
         return (
           <Field data-invalid={fieldState.invalid}>
@@ -49,7 +51,7 @@ export function PostTextField({
             </FieldLabel>
             {multiline ? <Textarea {...inputProps} className="max-h-80 overflow-y-auto" /> : <Input {...inputProps} />}
             <div className="flex items-start gap-3 empty:hidden">
-              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              {fieldState.invalid && <FieldError id={errorId} errors={[fieldState.error]} />}
               {showCounter && <CharacterCounter id={counterId} count={count} maxLength={maxLength} />}
             </div>
           </Field>
