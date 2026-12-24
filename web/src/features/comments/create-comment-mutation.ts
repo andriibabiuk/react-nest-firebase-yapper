@@ -1,10 +1,10 @@
-import { type InfiniteData, useMutation, useQueryClient } from '@tanstack/react-query'
+import { type InfiniteData, type QueryClient, type QueryKey, useMutation, useQueryClient } from '@tanstack/react-query'
 import { type PostRef, removePostFromCaches } from '@/features/posts/post-cache'
 import { isPostNotFoundError } from '@/features/posts/post-query'
 import { api } from '@/lib/api'
 import { addReplyToCaches, adjustPostCommentsCount } from './comment-cache'
 import type { CommentValues } from './comment-schema'
-import { type Comment, type CommentPage, postCommentsQueryKey } from './comments-query'
+import { type Comment, type CommentPage, commentRepliesQueryKey, postCommentsQueryKey } from './comments-query'
 
 type UseCreateCommentOptions = {
   onPostGone?: (post: PostRef) => void
@@ -21,6 +21,11 @@ export function createComment(postId: string, values: NewComment): Promise<Comme
   return api.post<Comment>(`/posts/${encodeURIComponent(postId)}/comments`, values)
 }
 
+async function cancelCommentList(queryClient: QueryClient, queryKey: QueryKey): Promise<void> {
+  await queryClient.cancelQueries({ queryKey, exact: true })
+  if (!queryClient.getQueryData(queryKey)) void queryClient.invalidateQueries({ queryKey, exact: true })
+}
+
 function withNewComment(data: InfiniteData<CommentPage> | undefined, comment: Comment) {
   if (!data || data.pages.length === 0) return data
   const [first, ...rest] = data.pages
@@ -33,9 +38,9 @@ export function useCreateComment(post: PostRef, { onPostGone }: UseCreateComment
   return useMutation({
     mutationFn: (values: CommentValues) => createComment(post.id, values),
     onSuccess: async (comment) => {
-      queryClient.setQueryData<InfiniteData<CommentPage>>(postCommentsQueryKey(post.id), (data) =>
-        withNewComment(data, comment),
-      )
+      const queryKey = postCommentsQueryKey(post.id)
+      await cancelCommentList(queryClient, queryKey)
+      queryClient.setQueryData<InfiniteData<CommentPage>>(queryKey, (data) => withNewComment(data, comment))
       await adjustPostCommentsCount(queryClient, post.id, 1)
     },
     onError: async (error) => {
@@ -50,7 +55,10 @@ export function useCreateReply(post: PostRef, { onPostGone }: UseCreateCommentOp
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ values, parentId }: CreateReplyInput) => createComment(post.id, { ...values, parentId }),
-    onSuccess: (reply) => addReplyToCaches(queryClient, reply),
+    onSuccess: async (reply) => {
+      if (reply.parentId) await cancelCommentList(queryClient, commentRepliesQueryKey(post.id, reply.parentId))
+      await addReplyToCaches(queryClient, reply)
+    },
     onError: async (error) => {
       if (!isPostNotFoundError(error)) return
       await removePostFromCaches(queryClient, post)
