@@ -29,6 +29,15 @@ export function needsEmailVerification(user: User, emailVerified: boolean): bool
   return !emailVerified && user.email !== null && hasPasswordProvider(user)
 }
 
+export async function hasVerifiedEmailToken(user: User): Promise<boolean> {
+  try {
+    const { claims } = await user.getIdTokenResult()
+    return claims.email_verified === true
+  } catch {
+    return user.emailVerified
+  }
+}
+
 export async function sendVerificationEmail(user: User): Promise<number> {
   await sendEmailVerification(user, { url: new URL(paths.home, window.location.origin).toString() })
   const sentAt = Date.now()

@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { onIdTokenChanged, signOut } from 'firebase/auth'
+import { onIdTokenChanged, signOut, type User } from 'firebase/auth'
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { onSessionEnded } from '@/lib/api'
 import { auth } from '@/lib/firebase'
 import { isDeletingAccount } from './account-deletion'
 import { AuthContext, type AuthState, type SignInNotice } from './auth-context'
+import { hasVerifiedEmailToken } from './email-verification'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -16,23 +17,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   })
   const lastUid = useRef<string | null | undefined>(undefined)
 
-  useEffect(
-    () =>
-      onIdTokenChanged(auth, (user) => {
-        const uid = user?.uid ?? null
-        if (lastUid.current !== undefined && lastUid.current !== uid) {
-          queryClient.clear()
-        }
-        lastUid.current = uid
-        setState((current) => ({
-          user,
-          emailVerified: user?.emailVerified ?? false,
-          loading: false,
-          signInNotice: user ? null : current.signInNotice,
-        }))
-      }),
-    [queryClient],
-  )
+  useEffect(() => {
+    let latestChange = 0
+
+    const handleTokenChange = async (user: User | null) => {
+      const change = ++latestChange
+      const uid = user?.uid ?? null
+      if (lastUid.current !== undefined && lastUid.current !== uid) {
+        queryClient.clear()
+      }
+      lastUid.current = uid
+      const emailVerified = user !== null && (await hasVerifiedEmailToken(user))
+      if (change !== latestChange) return
+      setState((current) => ({
+        user,
+        emailVerified,
+        loading: false,
+        signInNotice: user ? null : current.signInNotice,
+      }))
+    }
+
+    return onIdTokenChanged(auth, (user) => void handleTokenChange(user))
+  }, [queryClient])
 
   const endSession = useCallback(
     async (notice: SignInNotice) => {

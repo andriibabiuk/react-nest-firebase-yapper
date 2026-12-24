@@ -33,10 +33,8 @@ test('sign up, verify the email address and post', async ({ page }) => {
   await expect(composer).toBeHidden()
 
   await openVerificationLink(email)
-  const profileRefreshed = page.waitForResponse('**/api/me')
   await banner.getByRole('button', { name: 'I’ve verified' }).click()
   await expect(banner).toBeHidden()
-  await profileRefreshed
 
   await publishPost(page, 'My first post')
   await expect(page.getByRole('main').getByRole('link', { name: 'Ada Lovelace' })).toBeVisible()
