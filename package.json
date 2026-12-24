@@ -20,7 +20,7 @@
     "emulators:export": "firebase emulators:export .emulator-data --project yapper-162c0",
     "seed": "node scripts/seed.mjs",
     "deploy": "npm run build && firebase deploy --project yapper-162c0",
-    "deploy:rules": "firebase deploy --project yapper-162c0 --only firestore:rules,firestore:indexes"
+    "deploy:rules": "firebase deploy --project yapper-162c0 --only firestore:rules,firestore:indexes,storage"
   },
   "devDependencies": {
     "cross-env": "^10.1.0",
