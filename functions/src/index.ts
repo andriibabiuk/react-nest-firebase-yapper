@@ -3,7 +3,7 @@ import { logger, setGlobalOptions } from 'firebase-functions'
 import { onRequest } from 'firebase-functions/https'
 import { type ApiError } from './common/api-response.js'
 
-setGlobalOptions({ region: 'europe-west1', maxInstances: 10 })
+setGlobalOptions({ region: 'europe-west1', maxInstances: 10, memory: '512MiB', timeoutSeconds: 60 })
 
 const UNAVAILABLE: ApiError = { error: { code: 'UNAVAILABLE', message: 'Service temporarily unavailable' } }
 
