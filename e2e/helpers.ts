@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import { type APIResponse, expect, type Page, request } from '@playwright/test'
+import { crc32, deflateSync } from 'node:zlib'
+import { type Browser, expect, type Locator, type Page } from '@playwright/test'
 
 const PROJECT_ID = 'yapper-162c0'
 const AUTH_EMULATOR = 'http://127.0.0.1:9099'
 const ACCOUNTS = `${AUTH_EMULATOR}/identitytoolkit.googleapis.com/v1`
-const EMULATOR_ADMIN = { Authorization: 'Bearer owner' }
+const API = `http://127.0.0.1:5001/${PROJECT_ID}/europe-west1/api/api`
+const STORAGE = `http://127.0.0.1:9199/v0/b/${PROJECT_ID}.firebasestorage.app/o`
+const ADMIN_TOKEN = 'owner'
 
 export const PASSWORD = 'password123'
 
@@ -13,9 +16,11 @@ export type TestUser = {
   email: string
   password: string
   name: string
+  token: string
 }
 
 type CreateUserOptions = {
+  name?: string
   verified?: boolean
 }
 
@@ -27,78 +32,157 @@ type OobCode = {
   oobLink: string
 }
 
+type RequestOptions = {
+  method?: string
+  token?: string
+  data?: unknown
+}
+
+type NewPost = {
+  title: string
+  text?: string
+  imagePath?: string
+}
+
+type NewComment = {
+  text: string
+  parentId?: string
+}
+
+type ImageFile = {
+  name: string
+  mimeType: string
+  buffer: Buffer
+}
+
 export function uniqueEmail(): string {
   return `user-${randomUUID()}@example.com`
 }
 
-async function readJson<T>(response: APIResponse): Promise<T> {
-  if (!response.ok()) {
-    throw new Error(`${response.url()} failed with ${String(response.status())}: ${await response.text()}`)
+export function uniqueWord(): string {
+  return `w${randomUUID().replaceAll('-', '').slice(0, 14)}`
+}
+
+export function uniqueTitle(label: string): string {
+  return `${label} ${uniqueWord()}`
+}
+
+function sendJson(url: string, { method = 'POST', token, data }: RequestOptions): Promise<Response> {
+  return fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: data === undefined ? undefined : JSON.stringify(data),
+  })
+}
+
+async function readJson<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    throw new Error(`${response.url} failed with ${String(response.status)}: ${await response.text()}`)
   }
   return (await response.json()) as T
 }
 
-export async function createUser({ verified = true }: CreateUserOptions = {}): Promise<TestUser> {
-  const user = { email: uniqueEmail(), password: PASSWORD, name: 'Test Person' }
-  const api = await request.newContext()
-  try {
-    const { localId } = await readJson<{ localId: string }>(
-      await api.post(`${ACCOUNTS}/accounts:signUp?key=emulator`, {
-        data: { email: user.email, password: user.password, displayName: user.name },
+export async function createUser({ name = 'Test Person', verified = true }: CreateUserOptions = {}): Promise<TestUser> {
+  const email = uniqueEmail()
+  const { localId } = await readJson<{ localId: string }>(
+    await sendJson(`${ACCOUNTS}/accounts:signUp?key=emulator`, {
+      data: { email, password: PASSWORD, displayName: name },
+    }),
+  )
+  if (verified) {
+    await readJson(
+      await sendJson(`${ACCOUNTS}/projects/${PROJECT_ID}/accounts:update`, {
+        token: ADMIN_TOKEN,
+        data: { localId, emailVerified: true },
       }),
     )
-    if (verified) {
-      await readJson(
-        await api.post(`${ACCOUNTS}/projects/${PROJECT_ID}/accounts:update`, {
-          headers: EMULATOR_ADMIN,
-          data: { localId, emailVerified: true },
-        }),
-      )
-    }
-    return { uid: localId, ...user }
-  } finally {
-    await api.dispose()
   }
+  const { idToken } = await readJson<{ idToken: string }>(
+    await sendJson(`${ACCOUNTS}/accounts:signInWithPassword?key=emulator`, {
+      data: { email, password: PASSWORD, returnSecureToken: true },
+    }),
+  )
+  return { uid: localId, email, password: PASSWORD, name, token: idToken }
 }
 
 export async function accountExists(uid: string): Promise<boolean> {
-  const api = await request.newContext()
-  try {
-    const { users = [] } = await readJson<{ users?: unknown[] }>(
-      await api.post(`${ACCOUNTS}/projects/${PROJECT_ID}/accounts:lookup`, {
-        headers: EMULATOR_ADMIN,
-        data: { localId: [uid] },
-      }),
-    )
-    return users.length > 0
-  } finally {
-    await api.dispose()
-  }
+  const { users = [] } = await readJson<{ users?: unknown[] }>(
+    await sendJson(`${ACCOUNTS}/projects/${PROJECT_ID}/accounts:lookup`, {
+      token: ADMIN_TOKEN,
+      data: { localId: [uid] },
+    }),
+  )
+  return users.length > 0
+}
+
+export function sendApi(user: TestUser, method: string, path: string, data?: unknown): Promise<Response> {
+  return sendJson(`${API}${path}`, { method, token: user.token, data })
+}
+
+async function createThroughApi(user: TestUser, path: string, data: unknown): Promise<string> {
+  const created = await readJson<{ data: { id: string } }>(await sendApi(user, 'POST', path, data))
+  return created.data.id
+}
+
+export function createPost(user: TestUser, { text = 'Written by an end-to-end test.', ...post }: NewPost) {
+  return createThroughApi(user, '/posts', { ...post, text })
+}
+
+export function createComment(user: TestUser, postId: string, comment: NewComment): Promise<string> {
+  return createThroughApi(user, `/posts/${postId}/comments`, comment)
+}
+
+export async function likePost(user: TestUser, postId: string): Promise<void> {
+  await readJson(await sendApi(user, 'PUT', `/posts/${postId}/reaction`, { type: 'like' }))
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data])
+  const length = Buffer.alloc(4)
+  length.writeUInt32BE(data.length)
+  const checksum = Buffer.alloc(4)
+  checksum.writeUInt32BE(crc32(body))
+  return Buffer.concat([length, body, checksum])
+}
+
+export function pngFile(): ImageFile {
+  const side = 32
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(side, 0)
+  header.writeUInt32BE(side, 4)
+  header.writeUInt8(8, 8)
+  const pixels = Buffer.alloc((side + 1) * side)
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+  const chunks = [pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(pixels)), pngChunk('IEND', Buffer.alloc(0))]
+  return { name: 'image.png', mimeType: 'image/png', buffer: Buffer.concat([signature, ...chunks]) }
+}
+
+export async function uploadPostImage(user: TestUser): Promise<string> {
+  const path = `posts/${user.uid}/${randomUUID()}`
+  const { mimeType, buffer } = pngFile()
+  await readJson(
+    await fetch(`${STORAGE}?uploadType=media&name=${encodeURIComponent(path)}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${user.token}`, 'Content-Type': mimeType },
+      body: new Uint8Array(buffer),
+    }),
+  )
+  return path
 }
 
 async function readOobLink(email: string, requestType: OobRequestType): Promise<string> {
-  const api = await request.newContext()
-  try {
-    const { oobCodes } = await readJson<{ oobCodes: OobCode[] }>(
-      await api.get(`${AUTH_EMULATOR}/emulator/v1/projects/${PROJECT_ID}/oobCodes`),
-    )
-    const code = oobCodes.findLast((entry) => entry.email === email && entry.requestType === requestType)
-    if (!code) throw new Error(`No ${requestType} link was sent to ${email}`)
-    return code.oobLink
-  } finally {
-    await api.dispose()
-  }
+  const { oobCodes } = await readJson<{ oobCodes: OobCode[] }>(
+    await fetch(`${AUTH_EMULATOR}/emulator/v1/projects/${PROJECT_ID}/oobCodes`),
+  )
+  const code = oobCodes.findLast((entry) => entry.email === email && entry.requestType === requestType)
+  if (!code) throw new Error(`No ${requestType} link was sent to ${email}`)
+  return code.oobLink
 }
 
 async function openLink(link: string): Promise<void> {
-  const api = await request.newContext()
-  try {
-    const response = await api.get(link, { maxRedirects: 0 })
-    if (response.status() !== 303) {
-      throw new Error(`The emulator link failed with ${String(response.status())}: ${await response.text()}`)
-    }
-  } finally {
-    await api.dispose()
+  const response = await fetch(link, { redirect: 'manual' })
+  if (response.status !== 303) {
+    throw new Error(`The emulator link failed with ${String(response.status)}: ${await response.text()}`)
   }
 }
 
@@ -146,4 +230,59 @@ export async function publishPost(page: Page, title: string): Promise<string> {
   await expect(page).toHaveURL(/\/posts\/[^/]+$/)
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible()
   return new URL(page.url()).pathname
+}
+
+export async function openAs(browser: Browser, user: TestUser, path: string): Promise<Page> {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await signIn(page, user)
+  await page.goto(path)
+  return page
+}
+
+export async function chooseImage(page: Page, button: Locator): Promise<void> {
+  const chooserPromise = page.waitForEvent('filechooser')
+  await button.click()
+  await (await chooserPromise).setFiles(pngFile())
+}
+
+export async function chooseAction(page: Page, item: Locator, action: 'Edit' | 'Delete'): Promise<void> {
+  await item.getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: action }).click()
+}
+
+export async function openFromUserMenu(page: Page, name: string, item: 'Your profile' | 'Settings'): Promise<void> {
+  await page.getByRole('banner').getByRole('button', { name }).click()
+  await page.getByRole('menuitem', { name: item }).click()
+}
+
+export function postCard(page: Page, title: string): Locator {
+  return page.getByRole('article').filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+}
+
+export function commentItem(page: Page, text: string): Locator {
+  return page.getByRole('article').filter({ hasText: text }).last()
+}
+
+export function postImage(card: Locator): Locator {
+  return card.getByRole('img', { name: 'Post image' })
+}
+
+export async function expectLoadedImage(image: Locator): Promise<void> {
+  await expect(image).toBeVisible()
+  await expect(image).toHaveCSS('opacity', '1')
+}
+
+export async function openWholeFeed(page: Page): Promise<Locator> {
+  await page.goto('/')
+  const feed = page.getByRole('region', { name: 'Feed' })
+  const posts = feed.getByRole('article')
+  const loadMore = feed.getByRole('button', { name: /^(Load more posts|Loading\.\.\.)$/ })
+  await expect(posts.or(feed.getByText('No posts yet.')).first()).toBeVisible()
+  while (await loadMore.isVisible()) {
+    const shown = await posts.count()
+    await loadMore.click()
+    await expect.poll(async () => (await posts.count()) > shown || !(await loadMore.isVisible())).toBe(true)
+  }
+  return feed
 }
