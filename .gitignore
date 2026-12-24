@@ -4,6 +4,7 @@ web/dist/
 *.tsbuildinfo
 
 .emulator-data/
+firebase-export-*/
 .firebase/
 *-debug.log
 firebase-debug.*.log
