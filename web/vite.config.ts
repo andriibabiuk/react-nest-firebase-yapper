@@ -1,7 +1,8 @@
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type ProxyOptions } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite'
+import { readFirebaseConfig } from './src/lib/firebase-config.ts'
 
 const apiProxy: Record<string, ProxyOptions> = {
   '/api': {
@@ -10,8 +11,16 @@ const apiProxy: Record<string, ProxyOptions> = {
   },
 }
 
+const requireFirebaseEnv: Plugin = {
+  name: 'require-firebase-env',
+  apply: 'build',
+  config: (_, { mode }) => {
+    readFirebaseConfig(loadEnv(mode, import.meta.dirname))
+  },
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [requireFirebaseEnv, react(), tailwindcss()],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
