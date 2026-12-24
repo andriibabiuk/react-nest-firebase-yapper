@@ -8,6 +8,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase-admin/firestore'
 import { isValidDocumentId } from '../firebase/firestore-document-id.js'
+import { toProviderPhotoUrl } from './provider-photo-url.js'
 import {
   type NewUserProfile,
   type UserDocument,
@@ -37,7 +38,7 @@ function toProfile(snapshot: DocumentSnapshot<UserDocument>): UserProfile | null
     firstName: data.firstName,
     lastName: data.lastName,
     photoPath: data.photoPath,
-    providerPhotoUrl: data.providerPhotoUrl ?? null,
+    providerPhotoUrl: toProviderPhotoUrl(data.providerPhotoUrl ?? null),
     createdAt: data.createdAt.toDate().toISOString(),
     updatedAt: data.updatedAt.toDate().toISOString(),
   }
